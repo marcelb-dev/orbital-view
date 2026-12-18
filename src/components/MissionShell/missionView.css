@@ -1,7 +1,7 @@
 .shell {
-  width: min(720px, calc(100% - 32px));
+  width: min(1080px, calc(100% - 48px));
   margin: 0 auto;
-  padding: 64px 0 80px;
+  padding: 28px 0 72px;
 }
 
 .shell__kicker,

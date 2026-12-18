@@ -1,0 +1,39 @@
+.globe {
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #060a10;
+}
+
+.globe__stage {
+  height: 520px;
+}
+
+.globe__stage canvas {
+  display: block;
+}
+
+.globe__readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 0;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.globe__readout strong {
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .globe__stage {
+    height: 420px;
+  }
+}

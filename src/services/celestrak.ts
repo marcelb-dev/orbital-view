@@ -1,12 +1,19 @@
 export interface IssGpData {
   objectName: string
+  objectId: string
   noradCatId: number
   epoch: string
   meanMotion: number
-  inclination: number
   eccentricity: number
+  inclination: number
+  raOfAscNode: number
+  argOfPericenter: number
+  meanAnomaly: number
+  elementSetNo: number
   revAtEpoch: number
   bstar: number
+  meanMotionDot: number
+  meanMotionDdot: number
 }
 
 function epochToMs(epochIso: string): number {
@@ -40,21 +47,29 @@ export function parseIssGpCsv(csv: string): IssGpData {
 
   const epoch = read('EPOCH')
   const objectName = read('OBJECT_NAME')
+  const objectId = read('OBJECT_ID')
   const noradCatId = num('NORAD_CAT_ID')
   epochToMs(epoch)
-  if (objectName === '' || noradCatId !== 25544) {
+  if (objectName === '' || objectId === '' || noradCatId !== 25544) {
     throw new Error('ISS GP CSV is missing NORAD 25544')
   }
 
   return {
     objectName,
+    objectId,
     noradCatId,
     epoch,
     meanMotion: num('MEAN_MOTION'),
-    inclination: num('INCLINATION'),
     eccentricity: num('ECCENTRICITY'),
+    inclination: num('INCLINATION'),
+    raOfAscNode: num('RA_OF_ASC_NODE'),
+    argOfPericenter: num('ARG_OF_PERICENTER'),
+    meanAnomaly: num('MEAN_ANOMALY'),
+    elementSetNo: num('ELEMENT_SET_NO'),
     revAtEpoch: num('REV_AT_EPOCH'),
     bstar: num('BSTAR'),
+    meanMotionDot: num('MEAN_MOTION_DOT'),
+    meanMotionDdot: num('MEAN_MOTION_DDOT'),
   }
 }
 
