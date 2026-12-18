@@ -1,0 +1,35 @@
+:root {
+  color-scheme: dark;
+  --bg: #070b10;
+  --bg-raise: #101820;
+  --line: #243140;
+  --text: #d5dee8;
+  --muted: #8ea0b3;
+  --amber: #e6b15a;
+  --cyan: #8fd0c6;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background:
+    radial-gradient(900px 420px at 8% -10%, rgb(143 208 198 / 10%), transparent 55%),
+    var(--bg);
+}
+
+h1,
+h2,
+p {
+  font-weight: inherit;
+}
