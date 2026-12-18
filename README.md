@@ -23,18 +23,18 @@ The screen is a React + TypeScript client arranged as MVVM. Domain data and the 
 
 ## Layout
 
-`App.tsx` is the composition root. It calls the mission view model and hands the result to the shell view.
+`App.tsx` is the composition root. It calls `useMissionViewModel` and renders `MissionView`.
+
+Each UI element is one folder under `src/components/`. The model, view model, view, and test sit together so the element can be reused on its own. Shared loaders stay in `src/services/`.
 
 | Path | Role |
 | --- | --- |
-| `src/models/` | Domain types (`MissionStatus`, `SatelliteTarget`). No React. |
+| `src/components/MissionShell/` | `missionModel.ts`, `missionViewModel.ts`, `missionView.tsx`, and the view-model test. |
+| `src/components/Globe/` | Reserved for the 3D globe. |
+| `src/components/Hud/` | Reserved for the telemetry HUD. |
 | `src/services/` | Stateless loaders and, later, orbital math. No React. |
-| `src/viewmodels/` | Hooks. They hold state, call services, and format what the screen needs. |
-| `src/views/` | Presentational components. Props in, markup out. |
-| `src/views/globe/` | Reserved for the 3D globe. |
-| `src/views/hud/` | Reserved for the telemetry HUD. |
 
-The starter mission names the ISS and marks ground systems as the active phase. Catalog ingest, propagation, the globe, and the HUD plug into the same split: new model fields, service functions, view-model state, and views.
+The starter mission names the ISS and marks ground systems as the active phase. Catalog ingest and propagation land in `src/services/`. The globe and the HUD land as their own component folders.
 
 ## GitHub Pages path
 

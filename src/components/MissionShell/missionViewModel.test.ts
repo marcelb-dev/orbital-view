@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { renderHook } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { useMissionViewModel } from './useMissionViewModel.ts'
+import { useMissionViewModel } from './missionViewModel.ts'
 
 describe('useMissionViewModel', () => {
   it('presents the starter mission the shell renders', () => {

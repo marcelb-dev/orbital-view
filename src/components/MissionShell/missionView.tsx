@@ -1,7 +1,7 @@
-import type { MissionViewState } from '../viewmodels/useMissionViewModel.ts'
-import './MissionShellView.css'
+import type { MissionViewState } from './missionViewModel.ts'
+import './missionView.css'
 
-export function MissionShellView({ mission }: { mission: MissionViewState }) {
+export function MissionView({ mission }: { mission: MissionViewState }) {
   return (
     <main className="shell">
       <header className="shell__header">

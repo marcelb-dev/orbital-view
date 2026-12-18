@@ -1,4 +1,4 @@
-import type { MissionStatus } from '../models/mission.ts'
+import type { MissionStatus } from '../components/MissionShell/missionModel.ts'
 
 export function loadStarterMission(): MissionStatus {
   return {

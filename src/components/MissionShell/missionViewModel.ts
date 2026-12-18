@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { MissionPhaseId, SatelliteTarget } from '../models/mission.ts'
-import { loadStarterMission } from '../services/missionStatus.ts'
+import { loadStarterMission } from '../../services/missionStatus.ts'
+import type { MissionPhaseId, SatelliteTarget } from './missionModel.ts'
 
 function phaseStatus(
   phaseId: MissionPhaseId,
