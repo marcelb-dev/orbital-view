@@ -10,10 +10,13 @@ export type MissionPhaseId =
   | 'globe'
   | 'hud'
 
+export type PhaseStatus = 'complete' | 'active' | 'upcoming'
+
 export interface MissionPhase {
   id: MissionPhaseId
   label: string
   summary: string
+  status: PhaseStatus
 }
 
 export interface MissionStatus {
