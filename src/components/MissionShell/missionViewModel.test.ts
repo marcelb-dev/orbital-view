@@ -10,13 +10,13 @@ describe('useMissionViewModel', () => {
     expect(result.current.title).toBe('Orbital View')
     expect(result.current.targetLabel).toBe('ISS (ZARYA) · NORAD 25544')
     expect(result.current.activePhase).toMatchObject({
-      id: 'scaffold',
-      label: 'Ground systems',
+      id: 'catalog',
+      label: 'Satellite catalog',
       status: 'active',
     })
     expect(result.current.phases.map((phase) => [phase.id, phase.status])).toEqual([
-      ['scaffold', 'active'],
-      ['catalog', 'upcoming'],
+      ['scaffold', 'complete'],
+      ['catalog', 'active'],
       ['propagation', 'upcoming'],
       ['globe', 'upcoming'],
       ['hud', 'upcoming'],

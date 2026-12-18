@@ -1,7 +1,14 @@
+import type { ReactNode } from 'react'
 import type { MissionViewState } from './missionViewModel.ts'
 import './missionView.css'
 
-export function MissionView({ mission }: { mission: MissionViewState }) {
+export function MissionView({
+  mission,
+  children,
+}: {
+  mission: MissionViewState
+  children?: ReactNode
+}) {
   return (
     <main className="shell">
       <header className="shell__header">
@@ -9,6 +16,7 @@ export function MissionView({ mission }: { mission: MissionViewState }) {
         <h1>{mission.title}</h1>
         <p className="shell__target">{mission.targetLabel}</p>
       </header>
+      {children}
 
       <section className="shell__status" aria-labelledby="mission-status">
         <div className="shell__status-head">

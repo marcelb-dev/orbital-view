@@ -37,7 +37,7 @@
 }
 
 .shell__status {
-  margin-top: 40px;
+  margin-top: 16px;
   padding: 20px 20px 8px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -93,6 +93,10 @@
 
 .phase__status {
   color: var(--muted);
+}
+
+.phase[data-status='complete'] .phase__status {
+  color: var(--cyan);
 }
 
 .phase[data-status='active'] .phase__label,

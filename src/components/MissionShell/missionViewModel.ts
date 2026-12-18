@@ -1,13 +1,6 @@
 import { useState } from 'react'
 import { loadStarterMission } from '../../services/missionStatus.ts'
-import type { MissionPhaseId, SatelliteTarget } from './missionModel.ts'
-
-function phaseStatus(
-  phaseId: MissionPhaseId,
-  activePhaseId: MissionPhaseId,
-): 'active' | 'upcoming' {
-  return phaseId === activePhaseId ? 'active' : 'upcoming'
-}
+import type { MissionPhaseId, PhaseStatus, SatelliteTarget } from './missionModel.ts'
 
 function formatTarget(target: SatelliteTarget): string {
   const catalog =
@@ -19,7 +12,7 @@ export interface MissionPhaseView {
   id: MissionPhaseId
   label: string
   summary: string
-  status: 'active' | 'upcoming'
+  status: PhaseStatus
 }
 
 export interface MissionViewState {
@@ -36,10 +29,10 @@ export function useMissionViewModel(): MissionViewState {
     id: phase.id,
     label: phase.label,
     summary: phase.summary,
-    status: phaseStatus(phase.id, mission.activePhaseId),
+    status: phase.status,
   }))
 
-  const activePhase = phases.find((phase) => phase.status === 'active')
+  const activePhase = phases.find((phase) => phase.id === mission.activePhaseId)
   if (!activePhase) {
     throw new Error(`Unknown mission phase: ${mission.activePhaseId}`)
   }
