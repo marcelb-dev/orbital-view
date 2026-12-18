@@ -1,3 +1,4 @@
+import { GlobeView } from '../Globe/globeView.tsx'
 import type { MissionViewState } from './missionViewModel.ts'
 import './missionView.css'
 
@@ -10,6 +11,8 @@ export function MissionView({ mission }: { mission: MissionViewState }) {
         <h1>{mission.title}</h1>
         <p className="shell__target">{mission.targetLabel}</p>
       </header>
+
+      <GlobeView gp={mission.gp} />
 
       <section className="shell__status" aria-labelledby="mission-status">
         <div className="shell__status-head">

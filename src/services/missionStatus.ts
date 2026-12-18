@@ -3,7 +3,7 @@ import type { MissionStatus } from '../components/MissionShell/missionModel.ts'
 export function loadStarterMission(): MissionStatus {
   return {
     title: 'Orbital View',
-    activePhaseId: 'catalog',
+    activePhaseId: 'globe',
     target: {
       name: 'ISS (ZARYA)',
       noradId: 25544,
@@ -19,19 +19,19 @@ export function loadStarterMission(): MissionStatus {
         id: 'catalog',
         label: 'Satellite catalog',
         summary: 'General perturbations for the tracked objects',
-        status: 'active',
+        status: 'complete',
       },
       {
         id: 'propagation',
         label: 'Orbit propagation',
         summary: 'Position and velocity from the element set',
-        status: 'upcoming',
+        status: 'complete',
       },
       {
         id: 'globe',
         label: 'Live globe',
         summary: 'ISS ground track on a 3D Earth',
-        status: 'upcoming',
+        status: 'active',
       },
       {
         id: 'hud',

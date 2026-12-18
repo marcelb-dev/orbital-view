@@ -7,13 +7,20 @@ describe('parseIssGpCsv', () => {
     const iss = parseIssGpCsv(csv.replaceAll('\n', '\r\n'))
     expect(iss).toMatchObject({
       objectName: 'ISS (ZARYA)',
+      objectId: '1998-067A',
       noradCatId: 25544,
       epoch: '2026-12-18T05:21:43.628832',
+      elementSetNo: 999,
       revAtEpoch: 60028,
     })
     expect(iss.eccentricity).toBeCloseTo(0.00069578, 8)
     expect(iss.meanMotion).toBeCloseTo(15.4991342, 6)
+    expect(iss.raOfAscNode).toBeCloseTo(109.237, 3)
+    expect(iss.argOfPericenter).toBeCloseTo(140.9633, 4)
+    expect(iss.meanAnomaly).toBeCloseTo(219.1859, 4)
     expect(iss.bstar).toBeCloseTo(7.2265182e-5, 12)
+    expect(iss.meanMotionDot).toBeCloseTo(3.658e-5, 10)
+    expect(iss.meanMotionDdot).toBe(0)
   })
 
   it('throws on an empty file, a bad number, or a bad epoch', () => {

@@ -2,7 +2,7 @@
 
 Real-time 3D satellite tracker for the International Space Station.
 
-The client is React and TypeScript. This phase caches the ISS general-perturbations (GP) element set and shows whether that set is still fresh. Propagation, the globe, and the HUD come next.
+The client is React and TypeScript. It caches the ISS general-perturbations (GP) element set, propagates that set with SGP4, and draws the station on a 3D Earth. The mission HUD comes next.
 
 ## CelesTrak
 
@@ -22,9 +22,15 @@ GP CSV is the current element format: one row of mean elements plus the drag ter
 
 Freshness comes from `EPOCH`, the UTC time the element set was generated, not from the commit time. Twelve hours or less is fresh, twenty-four or less is aging, and older than that is stale.
 
-## SGP4 in PR #3
+## Orbit
 
-A GP row is not a position. It is a mean orbit at `EPOCH`. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, and `BSTAR` are the inputs to SGP4. PR #3 passes that record to satellite.js and samples latitude, longitude, altitude, and velocity in the browser once a second.
+A GP row is a mean orbit at `EPOCH`, not a position. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, and the mean-motion derivatives are the SGP4 inputs. `src/services/orbit.ts` turns the parsed record into a satellite.js `SatRec` with `json2satrec`. `propagate` returns Earth-centered inertial position and velocity. `gstime` and `eciToGeodetic` convert that to latitude, longitude, and altitude, and speed is the magnitude of the velocity. The page samples this once a second from the cached file, so it never calls CelesTrak for a position.
+
+One ISS revolution is about 93 minutes. `computeOrbitTrack` walks that window in one-minute steps. The globe splits the path where it crosses ±180° longitude, so the line does not cut across the Earth.
+
+## Globe
+
+`src/components/Globe/` mounts `globe.gl` in a WebGL canvas: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that.
 
 ## Commands
 
@@ -38,4 +44,4 @@ A GP row is not a position. It is a mean orbit at `EPOCH`. `MEAN_MOTION`, `ECCEN
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell, including the catalog sync box, lives in `src/components/MissionShell/`. `src/services/celestrak.ts` parses the cached CSV. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.

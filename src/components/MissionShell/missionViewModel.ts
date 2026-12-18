@@ -40,6 +40,7 @@ export interface MissionViewState {
   activePhase: MissionPhaseView
   phases: readonly MissionPhaseView[]
   catalog: CatalogSyncView
+  gp: IssGpData | null
 }
 
 function readyCatalog(iss: IssGpData): CatalogSyncView {
@@ -64,12 +65,15 @@ export function useMissionViewModel(
 ): MissionViewState {
   const [mission] = useState(loadStarterMission)
   const [catalog, setCatalog] = useState<CatalogSyncView>({ kind: 'loading' })
+  const [gp, setGp] = useState<IssGpData | null>(null)
 
   useEffect(() => {
     let cancelled = false
     loadGp()
       .then((iss) => {
-        if (!cancelled) setCatalog(readyCatalog(iss))
+        if (cancelled) return
+        setCatalog(readyCatalog(iss))
+        setGp(iss)
       })
       .catch((error: unknown) => {
         if (cancelled) return
@@ -96,5 +100,6 @@ export function useMissionViewModel(
     activePhase,
     phases,
     catalog,
+    gp,
   }
 }
