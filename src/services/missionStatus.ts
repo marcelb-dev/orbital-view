@@ -18,7 +18,7 @@ export function loadStarterMission(): MissionStatus {
       {
         id: 'catalog',
         label: 'Satellite catalog',
-        summary: 'Cached general perturbations for the ISS',
+        summary: 'General perturbations for the tracked objects',
         status: 'active',
       },
       {

@@ -2,83 +2,40 @@
 
 Real-time 3D satellite tracker for the International Space Station.
 
-The client is React and TypeScript. This phase caches a general-perturbations (GP) element set for the ISS and shows whether that set is still fresh. Orbit propagation, the live globe, and the mission HUD come next.
+The client is React and TypeScript. This phase caches the ISS general-perturbations (GP) element set and shows whether that set is still fresh. Propagation, the globe, and the HUD come next.
 
-## CelesTrak and the ISS catalog name
+## CelesTrak
 
-CelesTrak is a public satellite-tracking data service started in 1985 by Dr. T.S. Kelso. It mirrors the official catalog kept by the US Space Force 18th Space Defense Squadron (the same NORAD element sets Space-Track publishes) and does not require an API key.
+CelesTrak is a public satellite-tracking service started in 1985 by Dr. T.S. Kelso. It mirrors the catalog kept by the US Space Force 18th Space Defense Squadron — the same NORAD element sets Space-Track publishes — and it does not need an API key.
 
-The station is listed as `ISS (ZARYA)`, catalog number `25544`. Zarya was the first ISS module, launched in November 1998, and the catalog kept that name. `25544` is the permanent NORAD catalog number assigned to that object.
+The station is listed as `ISS (ZARYA) · NORAD 25544`. Zarya was the first ISS module, launched in November 1998, and the catalog kept that name. `25544` is the permanent NORAD catalog number for that object.
 
-## Data pipeline and sync cadence
+## Why a six-hour cache
 
-The browser does not call CelesTrak. A GitHub Action (`.github/workflows/update-gp-data.yml`) fetches
+The browser does not call CelesTrak. `.github/workflows/update-gp-data.yml` fetches
 
 `https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV`
 
-every six hours, and when someone runs the workflow by hand. It turns CRLF into LF, then replaces `public/data/iss-gp.csv` only if the body has an `OBJECT_NAME` / `NORAD_CAT_ID` header and a data row for `25544`. An error page or an empty response leaves the checked-in file alone. The action commits only when the snapshot changed.
+every six hours, and when the workflow is run by hand. It checks that the header contains `OBJECT_NAME` and `NORAD_CAT_ID` and that a row contains `25544`, then commits `public/data/iss-gp.csv` only if the file changed. A bad response leaves the previous file in place.
 
-GP CSV is the current CelesTrak element format: one row of mean orbital elements, including the drag term `BSTAR`. That is the replacement for the legacy two-line element (TLE) text.
+GP CSV is the current element format: one row of mean elements plus the drag term `BSTAR`, in place of the legacy two-line element set. Six hours is enough for a low-Earth orbit and avoids a CelesTrak request on every page view.
 
-Six hours is a cache, not a per-visitor refresh. The ISS set is updated several times a day upstream, and a low-Earth element set is still usable for a rough track for about a day. Serving the file from the repo avoids a CelesTrak request on every page view, and the site still loads when CelesTrak does not.
+Freshness comes from `EPOCH`, the UTC time the element set was generated, not from the commit time. Twelve hours or less is fresh, twenty-four or less is aging, and older than that is stale.
 
-Freshness is the age of the record's `EPOCH`, the UTC time the element set was generated, not the time the file was committed. The panel classifies that age as:
+## SGP4 in PR #3
 
-| Age | State |
-| --- | --- |
-| 12 hours or less | Fresh |
-| 24 hours or less | Aging |
-| Older than 24 hours | Stale |
+A GP row is not a position. It is a mean orbit at `EPOCH`. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, and `BSTAR` are the inputs to SGP4. PR #3 passes that record to satellite.js and samples latitude, longitude, altitude, and velocity in the browser once a second.
 
-A snapshot that landed on schedule can still read as stale if the epoch inside it is old.
-
-## How ISS position math works (SGP4)
-
-A GP row is not a latitude and longitude. It is a mean element set at one instant. The fields the propagator needs:
-
-| Field | Meaning |
-| --- | --- |
-| `EPOCH` | UTC time the elements describe |
-| `MEAN_MOTION` | Mean revolutions per day |
-| `ECCENTRICITY` | Shape of the orbit |
-| `INCLINATION` | Tilt, in degrees |
-| `RA_OF_ASC_NODE` | Right ascension of the ascending node, in degrees |
-| `ARG_OF_PERICENTER` | Argument of perigee, in degrees |
-| `MEAN_ANOMALY` | Position along the orbit at epoch, in degrees |
-| `BSTAR` | Drag term |
-
-SGP4 (Simplified General Perturbations 4) propagates those mean elements to a later time. The next phase passes this record into [satellite.js](https://github.com/shashwatak/satellite-js), which implements SGP4, and samples it in the browser once a second. Each sample is latitude, longitude, altitude, and velocity for the globe and the HUD. The track does not need a server round-trip. It needs a current element file and a clock.
-
-## Scripts
+## Commands
 
 | Command | What it does |
 | --- | --- |
 | `npm install` | Install dependencies. |
-| `npm run dev` | Dev server. Open `http://localhost:5173/orbital-view/`. |
+| `npm run dev` | Dev server at `http://localhost:5173/orbital-view/`. |
 | `npm test` | Vitest, once. |
 | `npm run lint` | ESLint. Warnings fail the run. |
 | `npm run build` | Typecheck, then production build. |
-| `npm run typecheck` | `tsc --noEmit`. |
-| `npm run preview` | Serve the production build locally. |
 
 ## Layout
 
-`App.tsx` is the composition root. It calls the view models and renders the shell.
-
-Each UI element is one folder under `src/components/`. The model, view model, view, stylesheet, and test sit together. Parsers and loaders stay in `src/services/` and do not import React.
-
-| Path | Role |
-| --- | --- |
-| `src/components/MissionShell/` | Phase list and page shell. |
-| `src/components/CatalogStatus/` | Sync panel: object, epoch, age, freshness, and the key elements. |
-| `src/components/Globe/` | Reserved for the 3D globe. |
-| `src/components/Hud/` | Reserved for the telemetry HUD. |
-| `src/services/celestrakParser.ts` | GP CSV parser and the epoch-age check. |
-| `src/services/satelliteCatalog.ts` | Loads `${import.meta.env.BASE_URL}data/iss-gp.csv` and returns NORAD 25544. |
-| `src/services/missionStatus.ts` | Mission phases. Ground systems are complete. The catalog is active. |
-| `public/data/iss-gp.csv` | Cached CelesTrak GP snapshot. |
-| `.github/workflows/update-gp-data.yml` | Six-hour refresh. |
-
-## GitHub Pages path
-
-`vite.config.ts` sets `base` to `/orbital-view/`. The catalog request uses that prefix, which is where a project site is hosted.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell, including the catalog sync box, lives in `src/components/MissionShell/`. `src/services/celestrak.ts` parses the cached CSV. `vite.config.ts` sets `base` to `/orbital-view/`.
