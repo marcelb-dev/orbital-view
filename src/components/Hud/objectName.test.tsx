@@ -60,4 +60,29 @@ describe('ObjectName', () => {
     fireEvent.pointerDown(screen.getByTestId('globe-canvas'))
     expect(tooltip()).toBeNull()
   })
+
+  it('toggles the full name when the HUD ISS label is tapped', () => {
+    render(<ObjectName label={issIdentity.label} fullName={issIdentity.fullName} />)
+
+    fireEvent.pointerUp(objectName(), { pointerType: 'touch' })
+    expect(tooltip()?.textContent).toBe('International Space Station')
+
+    fireEvent.pointerUp(objectName(), { pointerType: 'touch' })
+    expect(tooltip()).toBeNull()
+  })
+
+  it('dismisses a tapped HUD tooltip when the pointer lands outside the name', () => {
+    render(
+      <>
+        <ObjectName label={issIdentity.label} fullName={issIdentity.fullName} />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+
+    fireEvent.pointerUp(objectName(), { pointerType: 'touch' })
+    expect(tooltip()?.textContent).toBe(issIdentity.fullName)
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Elsewhere' }))
+    expect(tooltip()).toBeNull()
+  })
 })

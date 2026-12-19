@@ -37,6 +37,49 @@ import { isWebGlAvailable } from './webgl.ts'
 import './globeView.css'
 
 const EARTH_RADIUS_KM = 6371
+const ISS_LABEL_REVEAL_MS = [400, 900, 1400]
+let issLabelRevealArmed = false
+const issLabelRevealTimers = new Set<number>()
+
+function clearIssLabelRevealTimers() {
+  for (const id of issLabelRevealTimers) window.clearTimeout(id)
+  issLabelRevealTimers.clear()
+  issLabelRevealArmed = false
+}
+
+/**
+ * three-globe caches the camera used to hide HTML labels behind the Earth.
+ * The intro scale/rotate can freeze a stale camera, so the ISS badge stays
+ * unmounted until the user drags. Re-report the current viewpoint until the
+ * label node is actually in the document.
+ */
+function revealIssHtmlLabel(
+  globe: GlobeInstance,
+  interactingRef: { current: boolean },
+) {
+  const refresh = () => {
+    if (typeof document === 'undefined') return
+    if (interactingRef.current) return
+    if (document.querySelector('.iss-label')) return
+    const pov = globe.pointOfView()
+    if (!pov || typeof pov.lat !== 'number') return
+    globe.pointOfView(pov, 0)
+  }
+  refresh()
+  if (document.querySelector('.iss-label') || issLabelRevealArmed) return
+  issLabelRevealArmed = true
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(refresh)
+  }
+  ISS_LABEL_REVEAL_MS.forEach((delay, index) => {
+    const id = window.setTimeout(() => {
+      issLabelRevealTimers.delete(id)
+      refresh()
+      if (index === ISS_LABEL_REVEAL_MS.length - 1) issLabelRevealArmed = false
+    }, delay)
+    issLabelRevealTimers.add(id)
+  })
+}
 
 function mountGlobe(host: HTMLDivElement): GlobeInstance {
   const globe = new Globe(host)
@@ -118,6 +161,7 @@ function GlobeStage({
       disposeIssResources()
       globeRef.current = null
       aimed.current = false
+      clearIssLabelRevealTimers()
     }
   }, [aimed, arrowRef, globeRef, hostRef, onUnavailable])
 
@@ -229,11 +273,10 @@ export function GlobeView({
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true
-      return
-    }
-    if (lockedRef.current && !interactingRef.current) {
+    } else if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
     }
+    revealIssHtmlLabel(globe, interactingRef)
   }, [position, marker, track, gp])
 
   function unlockTracking() {

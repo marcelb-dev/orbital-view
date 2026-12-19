@@ -116,6 +116,11 @@ describe('MissionView', () => {
     fireEvent.mouseLeave(name)
     expect(screen.queryByRole('tooltip')).toBeNull()
 
+    fireEvent.pointerUp(name, { pointerType: 'touch' })
+    expect(screen.getByRole('tooltip').textContent).toBe('International Space Station')
+    fireEvent.pointerUp(name, { pointerType: 'touch' })
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
     fireEvent.focus(name)
     expect(screen.getByRole('tooltip').textContent).toBe(issIdentity.fullName)
     fireEvent.blur(name)
