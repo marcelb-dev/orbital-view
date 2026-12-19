@@ -43,6 +43,17 @@ function satrecFrom(gp: IssGpData): SatRec {
   })
 }
 
+function geodeticAt(satrec: SatRec, at: Date, gmst: number): TrackPoint {
+  const state = propagate(satrec, at)
+  if (!state) throw new Error('SGP4 propagation failed')
+  const geo = eciToGeodetic(state.position, gmst)
+  return {
+    lat: degreesLat(geo.latitude),
+    lng: degreesLong(geo.longitude),
+    altitudeKm: geo.height,
+  }
+}
+
 function look(satrec: SatRec, at: Date): IssPosition {
   const state = propagate(satrec, at)
   if (!state) throw new Error('SGP4 propagation failed')
@@ -75,5 +86,21 @@ export function computeOrbitTrack(
     const { lat, lng, altitudeKm } = look(satrec, at)
     points.push({ lat, lng, altitudeKm })
   }
+  return points
+}
+
+/** Instantaneous closed orbit in the Earth frame at `at`, starting on the live position. */
+export function computeOrbitRing(gp: IssGpData, at: Date, stepMinutes = 1): TrackPoint[] {
+  const satrec = satrecFrom(gp)
+  const periodMinutes = 1440 / gp.meanMotion
+  const gmst = gstime(at)
+  const points: TrackPoint[] = []
+  for (let minutes = 0; minutes < periodMinutes; minutes += stepMinutes) {
+    const sampleTime = new Date(at.getTime() + minutes * 60_000)
+    points.push(geodeticAt(satrec, sampleTime, gmst))
+  }
+  const first = points[0]
+  if (!first) throw new Error('empty orbit ring')
+  points.push({ ...first })
   return points
 }

@@ -4,6 +4,6 @@ import type { IssMarker } from '../Objects/Iss/issModel.ts'
 export interface GlobeState {
   position: IssPosition | null
   marker: IssMarker | null
-  /** One-orbit ground track, split where it crosses ±180° longitude. */
+  /** Instantaneous closed orbital ring at the current time. */
   track: readonly TrackPoint[][]
 }
