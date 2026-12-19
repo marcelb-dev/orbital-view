@@ -66,11 +66,18 @@ describe('MissionView', () => {
       /Fresh|Aging|Stale/,
     )
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
-    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
+    expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
-    expect(screen.getByText('ISS (ZARYA) · NORAD 25544', { selector: '.sync__identity' })).toBeTruthy()
-    expect(screen.getByText(/Mean motion 15.4991 revs\/day/)).toBeTruthy()
+    expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
+    expect(screen.getByText(/^Updated .+ ago$/)).toBeTruthy()
+    expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
+    expect(screen.queryByText('ISS (ZARYA) · NORAD 25544', { selector: '.sync__identity' })).toBeNull()
+    expect(screen.queryByText(/Epoch /)).toBeNull()
+    expect(screen.queryByText(/Mean motion/)).toBeNull()
+    expect(screen.queryByText(/Inclination/)).toBeNull()
+    expect(screen.queryByText(/Eccentricity/)).toBeNull()
+    expect(screen.queryByText(/Rev /)).toBeNull()
   })
 
   it('shows a catalog error and still omits mission status', async () => {
