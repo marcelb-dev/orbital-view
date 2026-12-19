@@ -11,7 +11,7 @@ import {
   resetIssRingDatum,
 } from './issMarker.ts'
 import { disposeIssResources } from './issMesh.ts'
-import { issLook, issModelUrl } from './issModel.ts'
+import { issIdentity, issLook, issModelUrl } from './issModel.ts'
 
 vi.mock('./issMesh.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./issMesh.ts')>()
@@ -72,6 +72,7 @@ describe('createIssLabelElement', () => {
     expect(label.style.pointerEvents).toBe('none')
     expect(label.style.userSelect).toBe('none')
     expect(label.style.whiteSpace).toBe('nowrap')
+    expect(label.querySelector('.object-tooltip')).toBeNull()
   })
 })
 
@@ -152,6 +153,18 @@ describe('issRingsData', () => {
 
   it('returns an empty rings array when there is no ISS position', () => {
     expect(issRingsData(null)).toEqual([])
+  })
+})
+
+describe('issIdentity', () => {
+  it('keeps a short ISS label and the station full name for tooltips', () => {
+    expect(issIdentity).toEqual({
+      label: 'ISS',
+      name: 'ISS (ZARYA)',
+      fullName: 'International Space Station',
+      noradId: 25544,
+    })
+    expect(issLook.labelText).toBe(issIdentity.label)
   })
 })
 

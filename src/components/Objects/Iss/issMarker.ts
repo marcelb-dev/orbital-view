@@ -1,9 +1,11 @@
 import type { GlobeInstance } from 'globe.gl'
 import type { Object3D } from 'three'
 import type { IssPosition } from '../../../services/orbit.ts'
+import { bindObjectNameTooltip } from '../../Hud/objectNameTooltip.ts'
 import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
-import { issLook, type IssMarker } from './issModel.ts'
+import { issIdentity, issLook, type IssMarker } from './issModel.ts'
 import './issLabel.css'
+import '../../Hud/objectNameTooltip.css'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -58,8 +60,9 @@ export function createIssLabelElement(): HTMLDivElement {
   label.style.whiteSpace = 'nowrap'
   const text = document.createElement('span')
   text.className = 'iss-label__text'
-  text.textContent = issLook.labelText
+  text.textContent = issIdentity.label
   label.append(text)
+  bindObjectNameTooltip(text, issIdentity.fullName)
   return label
 }
 

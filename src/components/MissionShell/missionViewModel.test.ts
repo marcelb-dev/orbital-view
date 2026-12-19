@@ -28,6 +28,8 @@ describe('useMissionViewModel', () => {
 
     expect(result.current.title).toBe('Orbital View')
     expect(result.current.targetLabel).toBe('ISS (ZARYA) · NORAD 25544')
+    expect(result.current.objectLabel).toBe('ISS')
+    expect(result.current.fullName).toBe('International Space Station')
     expect(result.current).not.toHaveProperty('phases')
     expect(result.current).not.toHaveProperty('activePhase')
     expect(result.current.catalog.kind).toBe('loading')

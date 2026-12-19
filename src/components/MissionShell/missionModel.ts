@@ -1,11 +1,7 @@
-export interface SatelliteTarget {
-  name: string
-  noradId: number | null
-}
+import { issIdentity, type TrackedObject } from '../Objects/Iss/issModel.ts'
+
+export type SatelliteTarget = TrackedObject
 
 export const missionTitle = 'Orbital View'
 
-export const missionTarget: SatelliteTarget = {
-  name: 'ISS (ZARYA)',
-  noradId: 25544,
-}
+export const missionTarget: SatelliteTarget = issIdentity
