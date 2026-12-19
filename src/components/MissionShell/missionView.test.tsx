@@ -1,13 +1,17 @@
 /** @vitest-environment jsdom */
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IssGpData } from '../../services/celestrak.ts'
 import { MissionView } from './missionView.tsx'
 import { useMissionViewModel } from './missionViewModel.ts'
 
 vi.mock('../Globe/globeView.tsx', () => ({
-  GlobeView: ({ gp }: { gp: IssGpData | null }) => (
-    <section aria-label="Live ISS">{gp ? 'Live globe' : 'Waiting for the element set.'}</section>
+  GlobeView: ({ gp, catalog }: { gp: IssGpData | null; catalog?: ReactNode }) => (
+    <section aria-label="Live ISS">
+      {gp ? 'Live globe' : 'Waiting for the element set.'}
+      {catalog}
+    </section>
   ),
 }))
 
@@ -39,21 +43,34 @@ function Shell({ loadGp }: { loadGp: () => Promise<IssGpData> }) {
 }
 
 describe('MissionView', () => {
-  it('renders the globe and catalog sync without the mission status placeholder', async () => {
+  it('renders the globe and a collapsed catalog sync without the mission status placeholder', async () => {
     render(<Shell loadGp={async () => iss} />)
 
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
     expect(screen.queryByText(/Active phase/)).toBeNull()
     expect(screen.queryByText('Ground systems')).toBeNull()
-    expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Orbital View' })).toBeTruthy()
+    expect(screen.getByText('Real-time 3D satellite tracker')).toBeTruthy()
+    expect(screen.getByText('ISS (ZARYA) · NORAD 25544')).toBeTruthy()
     expect(screen.getByLabelText('Live ISS')).toBeTruthy()
-    expect(screen.getByText('Loading elements.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).getAttribute('aria-expanded')).toBe(
+      'false',
+    )
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Loading')
+    expect(screen.queryByText('Loading elements.')).toBeNull()
 
     await waitFor(() => {
-      expect(screen.getByText('ISS (ZARYA) · NORAD 25544', { selector: '.sync__identity' })).toBeTruthy()
+      expect(screen.getByText('Live globe')).toBeTruthy()
     })
-    expect(screen.getByText('Live globe')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toMatch(
+      /Fresh|Aging|Stale/,
+    )
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
+    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
+    expect(screen.getByText('ISS (ZARYA) · NORAD 25544', { selector: '.sync__identity' })).toBeTruthy()
+    expect(screen.getByText(/Mean motion 15.4991 revs\/day/)).toBeTruthy()
   })
 
   it('shows a catalog error and still omits mission status', async () => {
@@ -66,9 +83,11 @@ describe('MissionView', () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByRole('alert').textContent).toBe('Catalog sync failed')
+      expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Error')
     })
+    fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
+    expect(screen.getByRole('alert').textContent).toBe('Catalog sync failed')
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
-    expect(screen.getByLabelText('Live ISS').textContent).toBe('Waiting for the element set.')
+    expect(screen.getByLabelText('Live ISS').textContent).toContain('Waiting for the element set.')
   })
 })

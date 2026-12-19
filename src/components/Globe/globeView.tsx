@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
@@ -45,7 +45,13 @@ function pathData(track: readonly TrackPoint[][]) {
   }))
 }
 
-export function GlobeView({ gp }: { gp: IssGpData | null }) {
+export function GlobeView({
+  gp,
+  catalog,
+}: {
+  gp: IssGpData | null
+  catalog?: ReactNode
+}) {
   const { position, marker, track } = useGlobeViewModel(gp)
   const hostRef = useRef<HTMLDivElement>(null)
   const globeRef = useRef<GlobeInstance | null>(null)
@@ -188,27 +194,30 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
         >
           {locked ? 'Following ISS' : 'Lock on ISS'}
         </button>
+        <div className="globe__hud">
+          <p className="globe__readout">
+            {position ? (
+              <>
+                <span>
+                  Lat <strong>{position.lat.toFixed(2)}°</strong>
+                </span>
+                <span>
+                  Lng <strong>{position.lng.toFixed(2)}°</strong>
+                </span>
+                <span>
+                  Alt <strong>{position.altitudeKm.toFixed(1)} km</strong>
+                </span>
+                <span>
+                  Speed <strong>{position.velocityKmS.toFixed(2)} km/s</strong>
+                </span>
+              </>
+            ) : (
+              'Waiting for the element set.'
+            )}
+          </p>
+          {catalog}
+        </div>
       </div>
-      <p className="globe__readout">
-        {position ? (
-          <>
-            <span>
-              Lat <strong>{position.lat.toFixed(2)}°</strong>
-            </span>
-            <span>
-              Lng <strong>{position.lng.toFixed(2)}°</strong>
-            </span>
-            <span>
-              Alt <strong>{position.altitudeKm.toFixed(1)} km</strong>
-            </span>
-            <span>
-              Speed <strong>{position.velocityKmS.toFixed(2)} km/s</strong>
-            </span>
-          </>
-        ) : (
-          'Waiting for the element set.'
-        )}
-      </p>
     </section>
   )
 }

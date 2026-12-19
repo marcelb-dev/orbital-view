@@ -2,7 +2,7 @@
 
 Real-time 3D satellite tracker for the International Space Station.
 
-The client is React and TypeScript. It caches the ISS general-perturbations (GP) element set, propagates that set with SGP4, and draws the station on a 3D Earth. The mission HUD comes next.
+The client is React and TypeScript. It caches the ISS general-perturbations (GP) element set, propagates that set with SGP4, and draws the station on a 3D Earth that fills the browser viewport, with a floating HUD for the title, lock-on control, live telemetry, and catalog sync.
 
 ## CelesTrak
 
@@ -30,7 +30,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Globe
 
-`src/components/Globe/` mounts `globe.gl` in a WebGL canvas: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that.
+`src/components/Globe/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag.
 
 ## Commands
 
@@ -44,4 +44,4 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.
