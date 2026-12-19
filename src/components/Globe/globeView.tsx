@@ -68,14 +68,18 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     if (!globe) return
     if (!position || !marker) {
       const empty = issLayerData(null)
-      globe.customLayerData(empty.objects).ringsData(empty.rings).labelsData(empty.labels).pathsData([])
+      globe
+        .customLayerData(empty.objects)
+        .ringsData(empty.rings)
+        .htmlElementsData(empty.htmlElements)
+        .pathsData([])
       return
     }
     const layers = issLayerData(marker)
     globe
       .customLayerData(layers.objects)
       .ringsData(layers.rings)
-      .labelsData(layers.labels)
+      .htmlElementsData(layers.htmlElements)
       .pathsData(pathData(track))
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
