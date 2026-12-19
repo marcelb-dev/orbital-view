@@ -35,11 +35,34 @@ describe('useMissionViewModel', () => {
     await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
     expect(result.current.gp).toEqual(iss)
     expect(result.current.catalog).toMatchObject({
-      identity: 'ISS (ZARYA) · NORAD 25544',
-      epochUtc: '2026-12-18T05:21:43.628832 UTC',
-      elements:
-        'Mean motion 15.4991 revs/day · Inclination 51.6314° · Eccentricity 0.00069578 · Rev 60028',
+      kind: 'ready',
+      orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
     })
+    expect(result.current.catalog).toEqual(
+      expect.objectContaining({
+        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        freshness: expect.stringMatching(/^(Valid|Aging|Stale)$/),
+      }),
+    )
+    expect(result.current.catalog).not.toHaveProperty('identity')
+    expect(result.current.catalog).not.toHaveProperty('epochUtc')
+    expect(result.current.catalog).not.toHaveProperty('elements')
+  })
+
+  it('labels a recent orbital snapshot as Valid', async () => {
+    const recentIss = {
+      ...iss,
+      epoch: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    }
+    const { result } = renderHook(() => useMissionViewModel(async () => recentIss))
+
+    await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
+    expect(result.current.catalog).toEqual(
+      expect.objectContaining({
+        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        freshness: 'Valid',
+      }),
+    )
   })
 
   it('keeps catalog errors on the view model when GP loading fails', async () => {

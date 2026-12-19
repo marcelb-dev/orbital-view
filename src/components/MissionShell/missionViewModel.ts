@@ -5,9 +5,10 @@ import {
   getSyncFreshness,
   type IssGpData,
 } from '../../services/celestrak.ts'
+import { formatIssOrbitSummary, formatSyncAge } from '../Hud/catalogSyncFormat.ts'
 import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
 
-const FRESHNESS_LABEL = { fresh: 'Fresh', aging: 'Aging', stale: 'Stale' } as const
+const FRESHNESS_LABEL = { fresh: 'Valid', aging: 'Aging', stale: 'Stale' } as const
 
 function formatTarget(target: SatelliteTarget): string {
   const catalog = target.noradId === null ? 'catalog pending' : `NORAD ${target.noradId}`
@@ -19,11 +20,9 @@ export type CatalogSyncView =
   | { kind: 'error'; message: string }
   | {
       kind: 'ready'
-      identity: string
-      epochUtc: string
       ageLabel: string
       freshness: string
-      elements: string
+      orbitSummary: string
     }
 
 export interface MissionViewState {
@@ -37,16 +36,9 @@ function readyCatalog(iss: IssGpData): CatalogSyncView {
   const ageHours = getElementAgeHours(iss.epoch)
   return {
     kind: 'ready',
-    identity: `${iss.objectName} · NORAD ${iss.noradCatId}`,
-    epochUtc: `${iss.epoch} UTC`,
-    ageLabel: `${ageHours.toFixed(1)} h`,
+    ageLabel: formatSyncAge(ageHours),
     freshness: FRESHNESS_LABEL[getSyncFreshness(ageHours)],
-    elements: [
-      `Mean motion ${iss.meanMotion.toFixed(4)} revs/day`,
-      `Inclination ${iss.inclination.toFixed(4)}°`,
-      `Eccentricity ${iss.eccentricity.toFixed(8)}`,
-      `Rev ${iss.revAtEpoch}`,
-    ].join(' · '),
+    orbitSummary: formatIssOrbitSummary(iss.meanMotion),
   }
 }
 

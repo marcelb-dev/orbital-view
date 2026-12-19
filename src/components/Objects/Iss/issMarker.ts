@@ -24,6 +24,32 @@ export function issLayerData(marker: IssMarker | null): {
   return { objects: data, rings: data, htmlElements: data }
 }
 
+/**
+ * three-globe keys rings by object identity (`id = d => d`). A new marker every
+ * second therefore creates a new ring group and immediately emits another pulse.
+ * Reuse one datum so the live ISS can move without restarting the slow ring.
+ */
+const issRingDatum: IssMarker = { lat: 0, lng: 0, alt: 0 }
+
+export function resetIssRingDatum(): void {
+  issRingDatum.lat = 0
+  issRingDatum.lng = 0
+  issRingDatum.alt = 0
+}
+
+/**
+ * Keep the live ISS ring mounted across tab switches. three-globe delays ring
+ * removal by 30s and does not cancel in-flight tweens, so ringsData([]) plus a
+ * later restore creates a second expanding pulse on top of the first.
+ */
+export function issRingsData(marker: IssMarker | null): IssMarker[] {
+  if (!marker) return []
+  issRingDatum.lat = marker.lat
+  issRingDatum.lng = marker.lng
+  issRingDatum.alt = marker.alt
+  return [issRingDatum]
+}
+
 export function createIssLabelElement(): HTMLDivElement {
   const label = document.createElement('div')
   label.className = 'iss-label'

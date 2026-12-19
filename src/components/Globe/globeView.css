@@ -97,6 +97,40 @@
   font-weight: 600;
 }
 
+.globe__fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px 96px;
+  background: #060a10;
+  pointer-events: none;
+}
+
+.globe__fallback-card {
+  max-width: 360px;
+  padding: 18px 20px;
+  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, #060a10 78%, transparent);
+  text-align: center;
+}
+
+.globe__fallback-title {
+  margin: 0 0 8px;
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.globe__fallback-card p:last-child {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
 @media (max-width: 640px) {
   .globe__lock {
     top: 12px;
@@ -116,5 +150,9 @@
   .globe__readout {
     font-size: 12px;
     gap: 4px 12px;
+  }
+
+  .globe__fallback {
+    padding: 88px 16px 120px;
   }
 }

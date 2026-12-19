@@ -6,13 +6,13 @@ import { CatalogSync } from './catalogSync.tsx'
 
 const ready: CatalogSyncView = {
   kind: 'ready',
-  identity: 'ISS (ZARYA) · NORAD 25544',
-  epochUtc: '2026-12-18T05:21:43.628832 UTC',
-  ageLabel: '6.6 h',
-  freshness: 'Fresh',
-  elements:
-    'Mean motion 15.4991 revs/day · Inclination 51.6314° · Eccentricity 0.00069578 · Rev 60028',
+  ageLabel: 'Orbit data: 10.9h old',
+  freshness: 'Valid',
+  orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
 }
+
+const accuracyNote =
+  "Live position is calculated every second from CelesTrak's latest orbital snapshot (published every ~6–12h, accurate for 24h+)."
 
 afterEach(() => {
   cleanup()
@@ -23,14 +23,15 @@ function toggle() {
 }
 
 describe('CatalogSync', () => {
-  it('starts collapsed and hides the orbital elements', () => {
+  it('starts collapsed and hides the sync summary', () => {
     render(<CatalogSync catalog={ready} />)
 
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(toggle().textContent).toContain('Fresh')
+    expect(toggle().textContent).toContain('Valid')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
-    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
-    expect(screen.queryByText('CelesTrak GP · 6h sync')).toBeNull()
+    expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
+    expect(screen.queryByText('CelesTrak · every 6h')).toBeNull()
+    expect(screen.queryByText(accuracyNote)).toBeNull()
   })
 
   it('expands on click, then closes on a second click and on Escape', () => {
@@ -39,22 +40,90 @@ describe('CatalogSync', () => {
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
-    expect(screen.getByText('CelesTrak GP · 6h sync')).toBeTruthy()
-    expect(screen.getByText('ISS (ZARYA) · NORAD 25544')).toBeTruthy()
-    expect(screen.getByText('Epoch 2026-12-18T05:21:43.628832 UTC')).toBeTruthy()
-    expect(screen.getByText('6.6 h')).toBeTruthy()
-    expect(screen.getByText(/Mean motion 15.4991 revs\/day/)).toBeTruthy()
-    expect(screen.getByText(/Inclination 51.6314°/)).toBeTruthy()
-    expect(screen.getByText(/Eccentricity 0.00069578/)).toBeTruthy()
-    expect(screen.getByText(/Rev 60028/)).toBeTruthy()
+    expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
+    expect(screen.getByText('Orbit data: 10.9h old')).toBeTruthy()
+    expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
+    expect(screen.getByText(accuracyNote)).toBeTruthy()
+    expect(screen.getAllByText('Valid').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Fresh')).toBeNull()
+    expect(screen.queryByText('ISS (ZARYA) · NORAD 25544')).toBeNull()
+    expect(screen.queryByText(/Epoch /)).toBeNull()
+    expect(screen.queryByText(/Mean motion/)).toBeNull()
+    expect(screen.queryByText(/Inclination/)).toBeNull()
+    expect(screen.queryByText(/Eccentricity/)).toBeNull()
+    expect(screen.queryByText(/Rev /)).toBeNull()
 
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
+    expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
 
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     fireEvent.keyDown(window, { key: 'Escape' })
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('stays open when the pointer goes down inside the panel', () => {
+    render(<CatalogSync catalog={ready} />)
+
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'Catalog sync' }))
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
+  })
+
+  it('toggles closed when the trigger is pressed after the panel is open', () => {
+    render(<CatalogSync catalog={ready} />)
+
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.pointerDown(toggle())
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('closes when the globe canvas receives pointerdown, even if the canvas stops propagation', () => {
+    render(
+      <>
+        <canvas
+          data-testid="globe-canvas"
+          onPointerDown={(event) => {
+            event.stopPropagation()
+          }}
+        />
+        <CatalogSync catalog={ready} />
+      </>,
+    )
+
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+
+    const canvas = screen.getByTestId('globe-canvas')
+    canvas.addEventListener('pointerdown', (event) => {
+      event.stopPropagation()
+    })
+    fireEvent.pointerDown(canvas)
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('closes on a canvas click as well as pointerdown', () => {
+    render(
+      <>
+        <canvas data-testid="globe-canvas" />
+        <CatalogSync catalog={ready} />
+      </>,
+    )
+
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByTestId('globe-canvas'))
+    fireEvent.click(screen.getByTestId('globe-canvas'))
+
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
   })

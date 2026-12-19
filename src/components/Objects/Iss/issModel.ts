@@ -8,8 +8,8 @@ export const issLook = {
   placeholderColor: '#fff4cc',
   ringColor: '#e6b15a',
   ringMaxRadius: 4,
-  ringPropagationSpeed: 1.2,
-  ringRepeatPeriod: 900,
+  ringPropagationSpeed: 0.75,
+  ringRepeatPeriod: 2600,
   labelText: 'ISS',
   labelColor: '#fff4cc',
 } as const

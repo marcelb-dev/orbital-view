@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { CatalogSyncView } from '../MissionShell/missionViewModel.ts'
+import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
 import './catalogSync.css'
 
 function statusLabel(catalog: CatalogSyncView): string {
@@ -10,9 +11,13 @@ function statusLabel(catalog: CatalogSyncView): string {
 
 export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
   const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const headingId = useId()
   const status = statusLabel(catalog)
+  const dismiss = useCallback(() => setOpen(false), [])
+
+  useDismissOnOutsidePointer(open, rootRef, dismiss)
 
   useEffect(() => {
     if (!open) return
@@ -24,7 +29,7 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
   }, [open])
 
   return (
-    <div className="catalog">
+    <div className="catalog" ref={rootRef}>
       <button
         type="button"
         className="catalog__toggle"
@@ -46,19 +51,21 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
         >
           <div className="catalog__head">
             <h2 id={headingId}>Catalog sync</h2>
-            <p>CelesTrak GP · 6h sync</p>
+            <p>CelesTrak · every 6h</p>
           </div>
           {catalog.kind === 'ready' ? (
             <>
-              <p className="sync__identity">{catalog.identity}</p>
               <p className="sync__meta">
-                <span>Epoch {catalog.epochUtc}</span>
                 <span>{catalog.ageLabel}</span>
                 <span className="sync__badge" data-freshness={catalog.freshness}>
                   {catalog.freshness}
                 </span>
               </p>
-              <p className="sync__params">{catalog.elements}</p>
+              <p className="sync__orbit">{catalog.orbitSummary}</p>
+              <p className="sync__note">
+                Live position is calculated every second from CelesTrak's latest orbital
+                snapshot (published every ~6–12h, accurate for 24h+).
+              </p>
             </>
           ) : (
             <p className="sync__message" role={catalog.kind === 'error' ? 'alert' : undefined}>

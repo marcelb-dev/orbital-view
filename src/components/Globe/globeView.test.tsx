@@ -3,9 +3,19 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeState } from './globeModel.ts'
 import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts'
+import { resetIssRingDatum } from '../Objects/Iss/issMarker.ts'
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
+const ringsData = vi.fn()
+const globeMount = vi.hoisted(() => ({
+  webglAvailable: true,
+  throwOnInit: false,
+}))
+
+vi.mock('./webgl.ts', () => ({
+  isWebGlAvailable: () => globeMount.webglAvailable,
+}))
 
 vi.mock('globe.gl', () => {
   function createGlobe() {
@@ -13,6 +23,12 @@ vi.mock('globe.gl', () => {
     const proxy: typeof globe = new Proxy(globe, {
       get(_target, prop) {
         if (prop === 'pointOfView') return pointOfView
+        if (prop === 'ringsData') {
+          return (data: unknown) => {
+            ringsData(data)
+            return proxy
+          }
+        }
         if (prop === '_destructor') return vi.fn()
         if (prop === 'width' || prop === 'height') return vi.fn()
         if (prop === 'scene') {
@@ -30,6 +46,7 @@ vi.mock('globe.gl', () => {
 
   return {
     default: vi.fn(function Globe() {
+      if (globeMount.throwOnInit) throw new Error('WebGL init failed')
       return createGlobe()
     }),
   }
@@ -75,8 +92,20 @@ function globeStage() {
   return stage
 }
 
+function setPageVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  })
+}
+
 beforeEach(() => {
   pointOfView.mockReset()
+  ringsData.mockReset()
+  resetIssRingDatum()
+  setPageVisibility('visible')
+  globeMount.webglAvailable = true
+  globeMount.throwOnInit = false
   globeState.position = null
   globeState.marker = null
   globeState.track = []
@@ -248,5 +277,80 @@ describe('GlobeView lock-on', () => {
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
     expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+  })
+})
+
+describe('GlobeView ISS ring visibility', () => {
+  it('does not clear or remount the ISS ring when the tab is hidden and shown again', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    const firstRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+
+    ringsData.mockClear()
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+
+    expect(ringsData).not.toHaveBeenCalledWith([])
+    expect(ringsData).not.toHaveBeenCalled()
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+  })
+
+  it('keeps the same ring datum when the live ISS position updates', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    const firstRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    const nextRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+
+    expect(nextRing).toBe(firstRing)
+    expect(nextRing).toEqual({ lat: 13.1, lng: 41.4, alt: 420 / 6371 })
+  })
+})
+
+describe('GlobeView HUD GitHub link', () => {
+  it('keeps a GitHub link with a safe rel in the HUD', () => {
+    render(<GlobeView gp={null} />)
+
+    const link = screen.getByRole('link', { name: 'GitHub' })
+    expect(link.getAttribute('href')).toBe('https://github.com/marcelb-dev/orbital-view')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+})
+
+describe('GlobeView WebGL fallback', () => {
+  it('shows a fallback notice and keeps telemetry and GitHub when WebGL is unavailable', () => {
+    globeMount.webglAvailable = false
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    expect(screen.getByRole('status').textContent).toContain('3D WebGL is unavailable')
+    expect(screen.getByRole('status').textContent).toMatch(/hardware acceleration|corporate/i)
+    expect(document.querySelector('.globe__stage')).toBeNull()
+    expect(document.querySelector('.globe__readout')?.textContent).toContain('12.50°')
+    expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+      'https://github.com/marcelb-dev/orbital-view',
+    )
+    expect(lockButton()).toHaveProperty('disabled', true)
+  })
+
+  it('shows the same fallback when globe.gl initialization throws', () => {
+    globeMount.throwOnInit = true
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    expect(screen.getByRole('status').textContent).toContain('3D WebGL is unavailable')
+    expect(document.querySelector('.globe__readout')?.textContent).toContain('40.00°')
+    expect(screen.getByRole('link', { name: 'GitHub' })).toBeTruthy()
   })
 })
