@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "validate:gp": "node --experimental-strip-types scripts/validate-iss-gp-csv.ts"
   },
   "dependencies": {
     "globe.gl": "^2.46.2",
