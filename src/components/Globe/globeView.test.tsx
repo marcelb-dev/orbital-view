@@ -88,6 +88,32 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('GlobeView telemetry', () => {
+  it('shows live ISS speed in km/h with km/s as a reference', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    const readout = document.querySelector('.globe__readout')
+    expect(readout?.textContent).toContain('Lat')
+    expect(readout?.textContent).toContain('12.50°')
+    expect(readout?.textContent).toContain('Lng')
+    expect(readout?.textContent).toContain('40.00°')
+    expect(readout?.textContent).toContain('Alt')
+    expect(readout?.textContent).toContain('420.0 km')
+    expect(readout?.textContent).toContain('Speed')
+    expect(readout?.textContent).toContain('27,576 km/h (7.66 km/s)')
+    expect(readout?.textContent).not.toMatch(/Speed\s+7\.66 km\/s/)
+  })
+
+  it('waits for the element set before showing speed', () => {
+    render(<GlobeView gp={null} />)
+
+    const readout = document.querySelector('.globe__readout')
+    expect(readout?.textContent).toBe('Waiting for the element set.')
+    expect(readout?.textContent).not.toContain('km/h')
+  })
+})
+
 describe('GlobeView lock-on', () => {
   it('renders a disabled lock toggle until the ISS position is loaded', () => {
     render(<GlobeView gp={null} />)
