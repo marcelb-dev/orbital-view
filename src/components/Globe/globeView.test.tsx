@@ -3,9 +3,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeState } from './globeModel.ts'
 import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts'
+import { resetIssRingDatum } from '../Objects/Iss/issMarker.ts'
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
+const ringsData = vi.fn()
 const globeMount = vi.hoisted(() => ({
   webglAvailable: true,
   throwOnInit: false,
@@ -21,6 +23,12 @@ vi.mock('globe.gl', () => {
     const proxy: typeof globe = new Proxy(globe, {
       get(_target, prop) {
         if (prop === 'pointOfView') return pointOfView
+        if (prop === 'ringsData') {
+          return (data: unknown) => {
+            ringsData(data)
+            return proxy
+          }
+        }
         if (prop === '_destructor') return vi.fn()
         if (prop === 'width' || prop === 'height') return vi.fn()
         return () => proxy
@@ -77,8 +85,18 @@ function globeStage() {
   return stage
 }
 
+function setPageVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  })
+}
+
 beforeEach(() => {
   pointOfView.mockReset()
+  ringsData.mockReset()
+  resetIssRingDatum()
+  setPageVisibility('visible')
   globeMount.webglAvailable = true
   globeMount.throwOnInit = false
   globeState.position = null
@@ -252,6 +270,43 @@ describe('GlobeView lock-on', () => {
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
     expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+  })
+})
+
+describe('GlobeView ISS ring visibility', () => {
+  it('does not clear or remount the ISS ring when the tab is hidden and shown again', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    const firstRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+
+    ringsData.mockClear()
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+
+    expect(ringsData).not.toHaveBeenCalledWith([])
+    expect(ringsData).not.toHaveBeenCalled()
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+  })
+
+  it('keeps the same ring datum when the live ISS position updates', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    const firstRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    const nextRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+
+    expect(nextRing).toBe(firstRing)
+    expect(nextRing).toEqual({ lat: 13.1, lng: 41.4, alt: 420 / 6371 })
   })
 })
 

@@ -10,7 +10,7 @@ import {
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
-import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
+import { applyIssLook, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { GithubLink } from '../Hud/githubLink.tsx'
 import {
@@ -154,7 +154,7 @@ export function GlobeView({
       const empty = issLayerData(null)
       globe
         .customLayerData(empty.objects)
-        .ringsData(empty.rings)
+        .ringsData(issRingsData(null))
         .htmlElementsData(empty.htmlElements)
         .pathsData([])
       return
@@ -162,7 +162,7 @@ export function GlobeView({
     const layers = issLayerData(marker)
     globe
       .customLayerData(layers.objects)
-      .ringsData(layers.rings)
+      .ringsData(issRingsData(marker))
       .htmlElementsData(layers.htmlElements)
       .pathsData(pathData(track))
     if (!aimed.current) {
