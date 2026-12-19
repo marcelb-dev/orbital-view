@@ -7,7 +7,7 @@ import { CatalogSync } from './catalogSync.tsx'
 const ready: CatalogSyncView = {
   kind: 'ready',
   ageLabel: 'Orbit data: 10.9h old',
-  freshness: 'Valid',
+  freshness: 'Current',
   orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
 }
 
@@ -27,7 +27,7 @@ describe('CatalogSync', () => {
     render(<CatalogSync catalog={ready} />)
 
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(toggle().textContent).toContain('Valid')
+    expect(toggle().textContent).toContain('Current')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
     expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
     expect(screen.queryByText('CelesTrak · every 6h')).toBeNull()
@@ -44,7 +44,8 @@ describe('CatalogSync', () => {
     expect(screen.getByText('Orbit data: 10.9h old')).toBeTruthy()
     expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
     expect(screen.getByText(accuracyNote)).toBeTruthy()
-    expect(screen.getAllByText('Valid').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Valid')).toBeNull()
     expect(screen.queryByText('Fresh')).toBeNull()
     expect(screen.queryByText('ISS (ZARYA) · NORAD 25544')).toBeNull()
     expect(screen.queryByText(/Epoch /)).toBeNull()

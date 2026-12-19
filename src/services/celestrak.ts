@@ -77,9 +77,12 @@ export function getElementAgeHours(epochIso: string, now = new Date()): number {
   return (now.getTime() - epochToMs(epochIso)) / (60 * 60 * 1000)
 }
 
+const CURRENT_MAX_HOURS = 24
+const AGING_MAX_HOURS = 72
+
 export function getSyncFreshness(ageHours: number): 'fresh' | 'aging' | 'stale' {
-  if (ageHours <= 12) return 'fresh'
-  if (ageHours <= 24) return 'aging'
+  if (ageHours < CURRENT_MAX_HOURS) return 'fresh'
+  if (ageHours <= AGING_MAX_HOURS) return 'aging'
   return 'stale'
 }
 

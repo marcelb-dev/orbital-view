@@ -67,10 +67,11 @@ describe('getSyncFreshness', () => {
     expect(getElementAgeHours('2026-12-18T05:21:43.628832', now)).toBeCloseTo(12)
   })
 
-  it('treats 12h as fresh and 24h as aging', () => {
-    expect(getSyncFreshness(12)).toBe('fresh')
-    expect(getSyncFreshness(12.01)).toBe('aging')
+  it('treats data under 24h as fresh, through 72h as aging, and older as stale', () => {
+    expect(getSyncFreshness(12.3)).toBe('fresh')
+    expect(getSyncFreshness(23.99)).toBe('fresh')
     expect(getSyncFreshness(24)).toBe('aging')
-    expect(getSyncFreshness(24.01)).toBe('stale')
+    expect(getSyncFreshness(72)).toBe('aging')
+    expect(getSyncFreshness(72.01)).toBe('stale')
   })
 })

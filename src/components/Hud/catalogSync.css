@@ -103,7 +103,7 @@
   border-radius: 999px;
 }
 
-.sync__badge[data-freshness='Valid'] { color: var(--cyan); }
+.sync__badge[data-freshness='Current'] { color: var(--green); }
 .sync__badge[data-freshness='Aging'] { color: var(--amber); }
 .sync__badge[data-freshness='Stale'] { color: #e0a090; }
 .sync__badge[data-freshness='Error'] { color: #e0a090; }

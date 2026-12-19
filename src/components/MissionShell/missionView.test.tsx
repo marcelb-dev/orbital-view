@@ -64,7 +64,7 @@ describe('MissionView', () => {
       expect(screen.getByText('Live globe')).toBeTruthy()
     })
     expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toMatch(
-      /Valid|Aging|Stale/,
+      /Current|Aging|Stale/,
     )
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
     expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
@@ -78,7 +78,7 @@ describe('MissionView', () => {
         "Live position is calculated every second from CelesTrak's latest orbital snapshot (published every ~6–12h, accurate for 24h+).",
       ),
     ).toBeTruthy()
-    expect(screen.getAllByText(/^(Valid|Aging|Stale)$/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/^(Current|Aging|Stale)$/).length).toBeGreaterThan(0)
     expect(screen.queryByText('ISS (ZARYA) · NORAD 25544', { selector: '.sync__identity' })).toBeNull()
     expect(screen.queryByText(/Epoch /)).toBeNull()
     expect(screen.queryByText(/Mean motion/)).toBeNull()
@@ -122,19 +122,21 @@ describe('MissionView', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
-  it('shows Valid on the catalog sync badge for a recent orbital snapshot', async () => {
+  it('shows Current on the catalog sync badge for a 12.3h-old orbital snapshot', async () => {
     const recentIss = {
       ...iss,
-      epoch: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      epoch: new Date(Date.now() - 12.3 * 60 * 60 * 1000).toISOString(),
     }
     render(<Shell loadGp={async () => recentIss} />)
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Valid')
+      expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Current')
     })
     fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
     expect(screen.getByText(/^Orbit data: .+ old$/)).toBeTruthy()
-    expect(screen.getAllByText('Valid').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Valid')).toBeNull()
+    expect(screen.queryByText('Aging')).toBeNull()
     expect(screen.queryByText('Fresh')).toBeNull()
   })
 })

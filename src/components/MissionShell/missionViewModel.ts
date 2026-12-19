@@ -8,7 +8,7 @@ import {
 import { formatIssOrbitSummary, formatSyncAge } from '../Hud/catalogSyncFormat.ts'
 import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
 
-const FRESHNESS_LABEL = { fresh: 'Valid', aging: 'Aging', stale: 'Stale' } as const
+const FRESHNESS_LABEL = { fresh: 'Current', aging: 'Aging', stale: 'Stale' } as const
 
 function formatTarget(target: SatelliteTarget): string {
   const catalog = target.noradId === null ? 'catalog pending' : `NORAD ${target.noradId}`
