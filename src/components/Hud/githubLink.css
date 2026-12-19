@@ -1,0 +1,46 @@
+.github-link {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #060a10 62%, transparent);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  pointer-events: auto;
+  backdrop-filter: blur(10px);
+}
+
+.github-link:hover {
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
+  color: var(--text);
+}
+
+.github-link:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.github-link__icon {
+  display: block;
+  flex: none;
+}
+
+@media (max-width: 640px) {
+  .github-link {
+    top: 52px;
+    right: 12px;
+    bottom: auto;
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+}

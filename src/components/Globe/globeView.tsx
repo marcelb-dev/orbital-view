@@ -1,9 +1,18 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
 import { applyIssLook, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
+import { GithubLink } from '../Hud/githubLink.tsx'
 import {
   FOLLOW_MS,
   LOCK_ON_MS,
@@ -15,6 +24,7 @@ import {
 } from './cameraLock.ts'
 import { formatIssSpeed } from './globeModel.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
+import { isWebGlAvailable } from './webgl.ts'
 import './globeView.css'
 
 const EARTH_RADIUS_KM = 6371
@@ -46,6 +56,67 @@ function pathData(track: readonly TrackPoint[][]) {
   }))
 }
 
+function GlobeStage({
+  hostRef,
+  globeRef,
+  aimed,
+  onUnavailable,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
+  onWheel,
+}: {
+  hostRef: RefObject<HTMLDivElement | null>
+  globeRef: RefObject<GlobeInstance | null>
+  aimed: RefObject<boolean>
+  onUnavailable: () => void
+  onPointerDown: (event: PointerEvent<HTMLDivElement>) => void
+  onPointerMove: (event: PointerEvent<HTMLDivElement>) => void
+  onPointerUp: () => void
+  onPointerCancel: () => void
+  onWheel: () => void
+}) {
+  useEffect(() => {
+    const host = hostRef.current
+    if (!host) return
+    let globe: GlobeInstance
+    try {
+      globe = mountGlobe(host)
+    } catch {
+      onUnavailable()
+      return
+    }
+    globeRef.current = globe
+    const fit = () => {
+      globe.width(host.clientWidth)
+      globe.height(host.clientHeight)
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(host)
+    return () => {
+      observer.disconnect()
+      globe._destructor()
+      disposeIssResources()
+      globeRef.current = null
+      aimed.current = false
+    }
+  }, [aimed, globeRef, hostRef, onUnavailable])
+
+  return (
+    <div
+      ref={hostRef}
+      className="globe__stage"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+      onWheel={onWheel}
+    />
+  )
+}
+
 export function GlobeView({
   gp,
   catalog,
@@ -63,6 +134,10 @@ export function GlobeView({
   const dragOrigin = useRef<PointerSample | null>(null)
   const positionRef = useRef<IssPosition | null>(position)
   const [locked, setLocked] = useState(false)
+  const [webglBlocked, setWebglBlocked] = useState(() => !isWebGlAvailable())
+  const markWebglUnavailable = useCallback(() => {
+    setWebglBlocked(true)
+  }, [])
 
   useEffect(() => {
     lockedRef.current = locked
@@ -71,27 +146,6 @@ export function GlobeView({
   useEffect(() => {
     positionRef.current = position
   }, [position])
-
-  useEffect(() => {
-    const host = hostRef.current
-    if (!host) return
-    const globe = mountGlobe(host)
-    globeRef.current = globe
-    const fit = () => {
-      globe.width(host.clientWidth)
-      globe.height(host.clientHeight)
-    }
-    fit()
-    const observer = new ResizeObserver(fit)
-    observer.observe(host)
-    return () => {
-      observer.disconnect()
-      globe._destructor()
-      disposeIssResources()
-      globeRef.current = null
-      aimed.current = false
-    }
-  }, [])
 
   useEffect(() => {
     const globe = globeRef.current
@@ -177,24 +231,40 @@ export function GlobeView({
   return (
     <section className="globe" aria-label="Live ISS">
       <div className="globe__viewport">
-        <div
-          ref={hostRef}
-          className="globe__stage"
-          onPointerDown={onStagePointerDown}
-          onPointerMove={onStagePointerMove}
-          onPointerUp={onStagePointerEnd}
-          onPointerCancel={onStagePointerEnd}
-          onWheel={onStageWheel}
-        />
+        {webglBlocked ? (
+          <div className="globe__fallback" role="status">
+            <div className="globe__fallback-card">
+              <p className="globe__fallback-title">3D WebGL is unavailable</p>
+              <p>
+                This browser blocked or cannot start WebGL, often because hardware
+                acceleration is off or a corporate policy restricts it. Live ISS
+                telemetry is still shown below.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <GlobeStage
+            hostRef={hostRef}
+            globeRef={globeRef}
+            aimed={aimed}
+            onUnavailable={markWebglUnavailable}
+            onPointerDown={onStagePointerDown}
+            onPointerMove={onStagePointerMove}
+            onPointerUp={onStagePointerEnd}
+            onPointerCancel={onStagePointerEnd}
+            onWheel={onStageWheel}
+          />
+        )}
         <button
           type="button"
           className="globe__lock"
           aria-pressed={locked}
-          disabled={!position}
+          disabled={!position || webglBlocked}
           onClick={toggleLock}
         >
           {locked ? 'Following ISS' : 'Lock on ISS'}
         </button>
+        <GithubLink />
         <div className="globe__hud">
           <p className="globe__readout">
             {position ? (
