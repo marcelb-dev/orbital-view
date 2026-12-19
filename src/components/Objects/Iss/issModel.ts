@@ -2,9 +2,6 @@ export interface IssMarker {
   lat: number
   lng: number
   alt: number
-  labelLat: number
-  labelLng: number
-  labelAlt: number
 }
 
 export const issLook = {
@@ -15,7 +12,6 @@ export const issLook = {
   ringRepeatPeriod: 900,
   labelText: 'ISS',
   labelColor: '#fff4cc',
-  labelSize: 6,
 } as const
 
 /** Longest axis of the station, in globe units. Earth radius is 100. */

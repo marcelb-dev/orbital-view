@@ -1,0 +1,26 @@
+.iss-label {
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+/* CSS2DRenderer owns the wrapper transform, so the letters sit just off the station. */
+.iss-label__text {
+  display: inline-block;
+  position: relative;
+  left: 12px;
+  top: -10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(6 10 16 / 62%);
+  color: #fff4cc;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 80%);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}

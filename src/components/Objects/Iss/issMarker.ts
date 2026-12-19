@@ -3,31 +3,38 @@ import type { Object3D } from 'three'
 import type { IssPosition } from '../../../services/orbit.ts'
 import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
 import { issLook, type IssMarker } from './issModel.ts'
+import './issLabel.css'
 
 const EARTH_RADIUS_KM = 6371
 
 export function issMarkerFromPosition(position: IssPosition): IssMarker {
-  const alt = position.altitudeKm / EARTH_RADIUS_KM
-  // East of the station, so the ground track does not run through the letters.
-  let labelLng = position.lng + 10
-  if (labelLng > 180) labelLng -= 360
   return {
     lat: position.lat,
     lng: position.lng,
-    alt,
-    labelLat: position.lat + 1.5,
-    labelLng,
-    labelAlt: alt + 0.08,
+    alt: position.altitudeKm / EARTH_RADIUS_KM,
   }
 }
 
 export function issLayerData(marker: IssMarker | null): {
   objects: IssMarker[]
   rings: IssMarker[]
-  labels: IssMarker[]
+  htmlElements: IssMarker[]
 } {
   const data = marker ? [marker] : []
-  return { objects: data, rings: data, labels: data }
+  return { objects: data, rings: data, htmlElements: data }
+}
+
+export function createIssLabelElement(): HTMLDivElement {
+  const label = document.createElement('div')
+  label.className = 'iss-label'
+  label.style.pointerEvents = 'none'
+  label.style.userSelect = 'none'
+  label.style.whiteSpace = 'nowrap'
+  const text = document.createElement('span')
+  text.className = 'iss-label__text'
+  text.textContent = issLook.labelText
+  label.append(text)
+  return label
 }
 
 export function applyIssLook(globe: GlobeInstance): GlobeInstance {
@@ -40,14 +47,11 @@ export function applyIssLook(globe: GlobeInstance): GlobeInstance {
     .ringMaxRadius(issLook.ringMaxRadius)
     .ringPropagationSpeed(issLook.ringPropagationSpeed)
     .ringRepeatPeriod(issLook.ringRepeatPeriod)
-    .labelLat('labelLat')
-    .labelLng('labelLng')
-    .labelAltitude('labelAlt')
-    .labelText(() => issLook.labelText)
-    .labelColor(() => issLook.labelColor)
-    .labelSize(issLook.labelSize)
-    .labelIncludeDot(false)
-    .labelsTransitionDuration(0)
+    .htmlLat('lat')
+    .htmlLng('lng')
+    .htmlAltitude('alt')
+    .htmlElement(() => createIssLabelElement())
+    .htmlTransitionDuration(0)
     .customThreeObject(() => createIssObject())
     .customThreeObjectUpdate((obj: Object3D, data: object) => {
       updateIssObject(globe, obj, data as IssMarker)
