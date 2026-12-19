@@ -59,6 +59,70 @@ describe('CatalogSync', () => {
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
   })
 
+  it('stays open when the pointer goes down inside the panel', () => {
+    render(<CatalogSync catalog={ready} />)
+
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'Catalog sync' }))
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
+  })
+
+  it('toggles closed when the trigger is pressed after the panel is open', () => {
+    render(<CatalogSync catalog={ready} />)
+
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+
+    fireEvent.pointerDown(toggle())
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('closes when the globe canvas receives pointerdown, even if the canvas stops propagation', () => {
+    render(
+      <>
+        <canvas
+          data-testid="globe-canvas"
+          onPointerDown={(event) => {
+            event.stopPropagation()
+          }}
+        />
+        <CatalogSync catalog={ready} />
+      </>,
+    )
+
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-expanded')).toBe('true')
+
+    const canvas = screen.getByTestId('globe-canvas')
+    canvas.addEventListener('pointerdown', (event) => {
+      event.stopPropagation()
+    })
+    fireEvent.pointerDown(canvas)
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('closes on a canvas click as well as pointerdown', () => {
+    render(
+      <>
+        <canvas data-testid="globe-canvas" />
+        <CatalogSync catalog={ready} />
+      </>,
+    )
+
+    fireEvent.click(toggle())
+    fireEvent.pointerDown(screen.getByTestId('globe-canvas'))
+    fireEvent.click(screen.getByTestId('globe-canvas'))
+
+    expect(toggle().getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
   it('shows Loading and Error badges on the collapsed toggle', () => {
     const { rerender } = render(<CatalogSync catalog={{ kind: 'loading' }} />)
     expect(toggle().textContent).toContain('Loading')

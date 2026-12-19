@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import type { CatalogSyncView } from '../MissionShell/missionViewModel.ts'
+import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
 import './catalogSync.css'
 
 function statusLabel(catalog: CatalogSyncView): string {
@@ -10,9 +11,13 @@ function statusLabel(catalog: CatalogSyncView): string {
 
 export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
   const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const headingId = useId()
   const status = statusLabel(catalog)
+  const dismiss = useCallback(() => setOpen(false), [])
+
+  useDismissOnOutsidePointer(open, rootRef, dismiss)
 
   useEffect(() => {
     if (!open) return
@@ -24,7 +29,7 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
   }, [open])
 
   return (
-    <div className="catalog">
+    <div className="catalog" ref={rootRef}>
       <button
         type="button"
         className="catalog__toggle"
