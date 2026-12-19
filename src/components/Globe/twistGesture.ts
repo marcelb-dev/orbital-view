@@ -26,13 +26,14 @@ export function accumulateTwist(accumulated: number, lastAngle: number, nextAngl
 
 /**
  * Screen Y grows downward, so a decreasing atan2 is a counter-clockwise twist
- * (top finger left, bottom finger right). Negate so positive roll follows that
- * Google Earth direction.
+ * (top finger left, bottom finger right). Camera rotateZ spins the globe the
+ * opposite way on screen, so keep the accumulated sign: the globe then follows
+ * the fingers.
  */
 export function twistRollDelta(accumulated: number, deadzone = TWIST_DEADZONE_RAD): number {
   const magnitude = Math.abs(accumulated)
   if (magnitude < deadzone) return 0
-  return -Math.sign(accumulated) * (magnitude - deadzone)
+  return Math.sign(accumulated) * (magnitude - deadzone)
 }
 
 export function northUpRoll(startRoll: number, elapsedMs: number, durationMs: number): number {
