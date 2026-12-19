@@ -8,11 +8,20 @@ import {
   type RefObject,
 } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
+import type { Group } from 'three'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
+import { computeTrajectoryArrowPose, trajectoryPulsePhase } from '../../services/trajectoryArrow.ts'
 import { applyIssLook, issHtmlElementsData, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { GithubLink } from '../Hud/githubLink.tsx'
+import {
+  createTrajectoryArrow,
+  disposeTrajectoryArrow,
+  hideTrajectoryArrow,
+  setTrajectoryArrowOpacity,
+  updateTrajectoryArrow,
+} from '../Objects/Iss/trajectoryArrowMesh.ts'
 import {
   FOLLOW_MS,
   LOCK_ON_MS,
@@ -59,6 +68,7 @@ function pathData(track: readonly TrackPoint[][]) {
 function GlobeStage({
   hostRef,
   globeRef,
+  arrowRef,
   aimed,
   onUnavailable,
   onPointerDown,
@@ -69,6 +79,7 @@ function GlobeStage({
 }: {
   hostRef: RefObject<HTMLDivElement | null>
   globeRef: RefObject<GlobeInstance | null>
+  arrowRef: RefObject<Group | null>
   aimed: RefObject<boolean>
   onUnavailable: () => void
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void
@@ -88,6 +99,9 @@ function GlobeStage({
       return
     }
     globeRef.current = globe
+    const arrow = createTrajectoryArrow()
+    globe.scene().add(arrow)
+    arrowRef.current = arrow
     const fit = () => {
       globe.width(host.clientWidth)
       globe.height(host.clientHeight)
@@ -97,12 +111,15 @@ function GlobeStage({
     observer.observe(host)
     return () => {
       observer.disconnect()
+      globe.scene().remove(arrow)
+      disposeTrajectoryArrow(arrow)
+      arrowRef.current = null
       globe._destructor()
       disposeIssResources()
       globeRef.current = null
       aimed.current = false
     }
-  }, [aimed, globeRef, hostRef, onUnavailable])
+  }, [aimed, arrowRef, globeRef, hostRef, onUnavailable])
 
   return (
     <div
@@ -127,12 +144,14 @@ export function GlobeView({
   const { position, marker, track } = useGlobeViewModel(gp)
   const hostRef = useRef<HTMLDivElement>(null)
   const globeRef = useRef<GlobeInstance | null>(null)
+  const arrowRef = useRef<Group | null>(null)
   const aimed = useRef(false)
   const lockedRef = useRef(false)
   const interactingRef = useRef(false)
   const draggedRef = useRef(false)
   const dragOrigin = useRef<PointerSample | null>(null)
   const positionRef = useRef<IssPosition | null>(position)
+  const gpRef = useRef<IssGpData | null>(gp)
   const [locked, setLocked] = useState(false)
   const [webglBlocked, setWebglBlocked] = useState(() => !isWebGlAvailable())
   const markWebglUnavailable = useCallback(() => {
@@ -148,8 +167,46 @@ export function GlobeView({
   }, [position])
 
   useEffect(() => {
+    gpRef.current = gp
+  }, [gp])
+
+  useEffect(() => {
+    let frame = 0
+    let running = true
+    const started = performance.now()
+    const tick = (now: number) => {
+      if (!running || typeof window === 'undefined') return
+      const globe = globeRef.current
+      const arrow = arrowRef.current
+      const live = positionRef.current
+      const elements = gpRef.current
+      if (globe && arrow && live && elements) {
+        const reducedMotion =
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const phase = trajectoryPulsePhase(now - started, reducedMotion)
+        updateTrajectoryArrow(
+          globe,
+          arrow,
+          computeTrajectoryArrowPose(elements, new Date(live.timestampIso), phase.leadMinutes),
+        )
+        setTrajectoryArrowOpacity(arrow, phase.opacity)
+      } else if (arrow) {
+        hideTrajectoryArrow(arrow)
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => {
+      running = false
+      cancelAnimationFrame(frame)
+    }
+  }, [])
+
+  useEffect(() => {
     const globe = globeRef.current
     if (!globe) return
+    const arrow = arrowRef.current
     if (!position || !marker) {
       const empty = issLayerData(null)
       globe
@@ -157,6 +214,7 @@ export function GlobeView({
         .ringsData(issRingsData(null))
         .htmlElementsData(issHtmlElementsData(null))
         .pathsData([])
+      if (arrow) hideTrajectoryArrow(arrow)
       return
     }
     const layers = issLayerData(marker)
@@ -165,6 +223,9 @@ export function GlobeView({
       .ringsData(issRingsData(marker))
       .htmlElementsData(issHtmlElementsData(marker))
       .pathsData(pathData(track))
+    if (!arrow || !gp) {
+      if (arrow) hideTrajectoryArrow(arrow)
+    }
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true
@@ -173,7 +234,7 @@ export function GlobeView({
     if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
     }
-  }, [position, marker, track])
+  }, [position, marker, track, gp])
 
   function unlockTracking() {
     lockedRef.current = false
@@ -246,6 +307,7 @@ export function GlobeView({
           <GlobeStage
             hostRef={hostRef}
             globeRef={globeRef}
+            arrowRef={arrowRef}
             aimed={aimed}
             onUnavailable={markWebglUnavailable}
             onPointerDown={onStagePointerDown}
