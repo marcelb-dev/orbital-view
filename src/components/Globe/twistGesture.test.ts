@@ -33,11 +33,11 @@ describe('twistRollDelta', () => {
 
   it('starts applying roll only after the deadzone, without a jump', () => {
     const extra = (4 * Math.PI) / 180
-    expect(twistRollDelta(TWIST_DEADZONE_RAD + extra)).toBeCloseTo(-extra, 10)
-    expect(twistRollDelta(-(TWIST_DEADZONE_RAD + extra))).toBeCloseTo(extra, 10)
+    expect(twistRollDelta(TWIST_DEADZONE_RAD + extra)).toBeCloseTo(extra, 10)
+    expect(twistRollDelta(-(TWIST_DEADZONE_RAD + extra))).toBeCloseTo(-extra, 10)
   })
 
-  it('maps top-finger-left and bottom-finger-right to counter-clockwise roll', () => {
+  it('maps top-finger-left and bottom-finger-right to a globe-following counter-clockwise roll', () => {
     const top = { x: 0, y: -40 }
     const bottom = { x: 0, y: 40 }
     const start = fingerAngle(top, bottom)
@@ -46,6 +46,20 @@ describe('twistRollDelta', () => {
     const next = fingerAngle(twistedTop, twistedBottom)
     const accumulated = accumulateTwist(0, start, next)
     expect(accumulated).toBeLessThan(-TWIST_DEADZONE_RAD)
+    // Negative camera roll rotates the globe counter-clockwise on screen.
+    expect(twistRollDelta(accumulated)).toBeLessThan(0)
+  })
+
+  it('maps top-finger-right and bottom-finger-left to a globe-following clockwise roll', () => {
+    const top = { x: 0, y: -40 }
+    const bottom = { x: 0, y: 40 }
+    const start = fingerAngle(top, bottom)
+    const twistedTop = { x: 18, y: -40 }
+    const twistedBottom = { x: -18, y: 40 }
+    const next = fingerAngle(twistedTop, twistedBottom)
+    const accumulated = accumulateTwist(0, start, next)
+    expect(accumulated).toBeGreaterThan(TWIST_DEADZONE_RAD)
+    // Positive camera roll rotates the globe clockwise on screen.
     expect(twistRollDelta(accumulated)).toBeGreaterThan(0)
   })
 })
