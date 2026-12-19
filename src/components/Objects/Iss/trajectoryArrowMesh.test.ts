@@ -21,29 +21,94 @@ const pose: TrajectoryArrowPose = {
   right: { x: 0, y: 0, z: 1 },
 }
 
+function chevronMesh(arrow: Group): Mesh {
+  const mesh = arrow.children[0]
+  if (!(mesh instanceof Mesh)) throw new Error('missing chevron mesh')
+  return mesh
+}
+
+function pointInTriangle(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+  bx: number,
+  bz: number,
+  cx: number,
+  cz: number,
+): boolean {
+  const v0x = cx - ax
+  const v0z = cz - az
+  const v1x = bx - ax
+  const v1z = bz - az
+  const v2x = px - ax
+  const v2z = pz - az
+  const dot00 = v0x * v0x + v0z * v0z
+  const dot01 = v0x * v1x + v0z * v1z
+  const dot02 = v0x * v2x + v0z * v2z
+  const dot11 = v1x * v1x + v1z * v1z
+  const dot12 = v1x * v2x + v1z * v2z
+  const denom = dot00 * dot11 - dot01 * dot01
+  if (Math.abs(denom) < 1e-12) return false
+  const u = (dot11 * dot02 - dot01 * dot12) / denom
+  const v = (dot00 * dot12 - dot01 * dot02) / denom
+  return u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6
+}
+
 describe('createTrajectoryArrow', () => {
-  it('builds a subtle unlit double-sided chevron in the orbital-track color', () => {
+  it('builds a bright open chevron whose arms leave the orbit line', () => {
     const arrow = createTrajectoryArrow()
-    const mesh = arrow.children[0]
+    const mesh = chevronMesh(arrow)
     expect(arrow.name).toBe('iss-trajectory-arrow')
     expect(arrow.visible).toBe(false)
-    expect(mesh).toBeInstanceOf(Mesh)
-    if (!(mesh instanceof Mesh)) throw new Error('missing chevron mesh')
     const material = mesh.material as MeshBasicMaterial
     expect(material).toBeInstanceOf(MeshBasicMaterial)
     expect(`#${material.color.getHexString()}`).toBe(trajectoryArrowLook.color)
-    expect(material.opacity).toBe(trajectoryArrowLook.opacity)
-    expect(trajectoryArrowLook.opacity).toBeGreaterThanOrEqual(0.55)
-    expect(trajectoryArrowLook.opacity).toBeLessThanOrEqual(0.6)
+    expect(trajectoryArrowLook.color).toBe('#e8fff9')
+    expect(material.opacity).toBe(0.95)
     expect(material.transparent).toBe(true)
     expect(material.side).toBe(DoubleSide)
     expect(material.depthWrite).toBe(false)
+    expect(mesh.position.y).toBe(TRAJECTORY_CHEVRON.radialOffset)
+    expect(TRAJECTORY_CHEVRON.spreadDeg).toBeGreaterThanOrEqual(65)
+    expect(TRAJECTORY_CHEVRON.spreadDeg).toBeLessThanOrEqual(75)
+    expect(TRAJECTORY_CHEVRON.stroke).toBeGreaterThanOrEqual(0.25)
 
-    const length = TRAJECTORY_CHEVRON.tipX - TRAJECTORY_CHEVRON.rearX
-    const previousLength = 3.5
-    expect(length / previousLength).toBeGreaterThanOrEqual(0.5)
-    expect(length / previousLength).toBeLessThanOrEqual(0.6)
-    expect(TRAJECTORY_CHEVRON.halfWidth).toBeLessThan(0.5)
+    const positions = mesh.geometry.getAttribute('position')
+    let maxZ = -Infinity
+    let minZ = Infinity
+    let maxX = -Infinity
+    let minX = Infinity
+    for (let index = 0; index < positions.count; index += 1) {
+      maxZ = Math.max(maxZ, positions.getZ(index))
+      minZ = Math.min(minZ, positions.getZ(index))
+      maxX = Math.max(maxX, positions.getX(index))
+      minX = Math.min(minX, positions.getX(index))
+    }
+    expect(maxZ).toBeGreaterThan(0.7)
+    expect(minZ).toBeLessThan(-0.7)
+    expect(maxX - minX).toBeGreaterThan(1.2)
+    expect(maxX - minX).toBeLessThan(2.4)
+
+    const interiorX = (maxX + minX) / 2 - 0.15
+    let covered = false
+    for (let index = 0; index < positions.count; index += 3) {
+      if (
+        pointInTriangle(
+          interiorX,
+          0,
+          positions.getX(index),
+          positions.getZ(index),
+          positions.getX(index + 1),
+          positions.getZ(index + 1),
+          positions.getX(index + 2),
+          positions.getZ(index + 2),
+        )
+      ) {
+        covered = true
+      }
+    }
+    expect(covered).toBe(false)
     disposeTrajectoryArrow(arrow)
   })
 })

@@ -12,27 +12,77 @@ import {
 import { EARTH_RADIUS_KM, type TrajectoryArrowPose } from '../../../services/trajectoryArrow.ts'
 
 export const trajectoryArrowLook = {
-  color: '#d8fff6',
-  opacity: 0.58,
+  color: '#e8fff9',
+  opacity: 0.95,
 } as const
 
-/** Previous chevron length was 3.5 globe units; this is ~55% of that, with thinner wings. */
+/** Open `>` chevron: wide enough for the arms to leave the orbit line. */
 export const TRAJECTORY_CHEVRON = {
-  tipX: 1.18,
-  rearX: -0.74,
-  halfWidth: 0.38,
-  notchX: -0.18,
+  spreadDeg: 70,
+  armLength: 1.75,
+  stroke: 0.3,
+  radialOffset: 0.12,
 } as const
 
 const ARROW_NAME = 'iss-trajectory-arrow'
 
+interface PlanePoint {
+  x: number
+  z: number
+}
+
+function add(a: PlanePoint, b: PlanePoint): PlanePoint {
+  return { x: a.x + b.x, z: a.z + b.z }
+}
+
+function scale(a: PlanePoint, s: number): PlanePoint {
+  return { x: a.x * s, z: a.z * s }
+}
+
+function intersect(p: PlanePoint, d: PlanePoint, q: PlanePoint, e: PlanePoint): PlanePoint {
+  const det = d.x * e.z - d.z * e.x
+  if (Math.abs(det) < 1e-9) throw new Error('parallel chevron edges')
+  const t = ((q.x - p.x) * e.z - (q.z - p.z) * e.x) / det
+  return { x: p.x + t * d.x, z: p.z + t * d.z }
+}
+
 function createChevronGeometry(): BufferGeometry {
-  const geometry = new BufferGeometry()
-  const { tipX, rearX, halfWidth, notchX } = TRAJECTORY_CHEVRON
-  // Flat chevron in the local tangent plane: +X forward, +Y radial up.
+  const halfSpread = ((TRAJECTORY_CHEVRON.spreadDeg / 2) * Math.PI) / 180
+  const halfStroke = TRAJECTORY_CHEVRON.stroke / 2
+  const armLength = TRAJECTORY_CHEVRON.armLength
+  const origin = { x: 0, z: 0 }
+
+  const leftDir = { x: -Math.cos(halfSpread), z: Math.sin(halfSpread) }
+  const rightDir = { x: -Math.cos(halfSpread), z: -Math.sin(halfSpread) }
+  const leftOuter = { x: Math.sin(halfSpread), z: Math.cos(halfSpread) }
+  const leftInner = scale(leftOuter, -1)
+  const rightOuter = { x: Math.sin(halfSpread), z: -Math.cos(halfSpread) }
+  const rightInner = scale(rightOuter, -1)
+
+  const outerApex = intersect(
+    add(origin, scale(leftOuter, halfStroke)),
+    leftDir,
+    add(origin, scale(rightOuter, halfStroke)),
+    rightDir,
+  )
+  const innerApex = intersect(
+    add(origin, scale(leftInner, halfStroke)),
+    leftDir,
+    add(origin, scale(rightInner, halfStroke)),
+    rightDir,
+  )
+  const leftOuterRear = add(add(origin, scale(leftDir, armLength)), scale(leftOuter, halfStroke))
+  const leftInnerRear = add(add(origin, scale(leftDir, armLength)), scale(leftInner, halfStroke))
+  const rightOuterRear = add(add(origin, scale(rightDir, armLength)), scale(rightOuter, halfStroke))
+  const rightInnerRear = add(add(origin, scale(rightDir, armLength)), scale(rightInner, halfStroke))
+
   const vertices = new Float32Array([
-    tipX, 0, 0, rearX, 0, halfWidth, notchX, 0, 0, tipX, 0, 0, notchX, 0, 0, rearX, 0, -halfWidth,
+    outerApex.x, 0, outerApex.z, leftOuterRear.x, 0, leftOuterRear.z, leftInnerRear.x, 0, leftInnerRear.z,
+    outerApex.x, 0, outerApex.z, leftInnerRear.x, 0, leftInnerRear.z, innerApex.x, 0, innerApex.z,
+    outerApex.x, 0, outerApex.z, innerApex.x, 0, innerApex.z, rightInnerRear.x, 0, rightInnerRear.z,
+    outerApex.x, 0, outerApex.z, rightInnerRear.x, 0, rightInnerRear.z, rightOuterRear.x, 0, rightOuterRear.z,
   ])
+  const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(vertices, 3))
   geometry.computeVertexNormals()
   return geometry
@@ -52,6 +102,7 @@ export function createTrajectoryArrow(): Group {
     }),
   )
   mesh.name = `${ARROW_NAME}-mesh`
+  mesh.position.y = TRAJECTORY_CHEVRON.radialOffset
   mesh.renderOrder = 2
   group.add(mesh)
   group.visible = false
