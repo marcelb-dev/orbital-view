@@ -18,7 +18,7 @@ The browser does not call CelesTrak. `.github/workflows/update-gp-data.yml` fetc
 
 `https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV`
 
-every six hours, and when the workflow is run by hand. It checks that the header contains `OBJECT_NAME` and `NORAD_CAT_ID` and that a row contains `25544`, then commits `public/data/iss-gp.csv` only if the file changed. A bad response leaves the previous file in place.
+every six hours, and when the workflow is run by hand. It rejects a download that is 4096 bytes or larger, that does not contain exactly two non-empty lines, or that `parseIssGpCsv` cannot read, then commits `public/data/iss-gp.csv` only if the file changed. A bad response leaves the previous file in place.
 
 GP CSV is the current element format: one row of mean elements plus the drag term `BSTAR`, in place of the legacy two-line element set. Six hours is enough for a low-Earth orbit and avoids a CelesTrak request on every page view.
 
