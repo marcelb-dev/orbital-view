@@ -19,10 +19,10 @@ export function formatSyncAge(ageHours: number): string {
   const safeHours = Number.isFinite(ageHours) ? Math.max(0, ageHours) : 0
 
   if (safeHours < 1) {
-    return `Updated ${Math.round(safeHours * MINUTES_PER_HOUR)}m ago`
+    return `Orbit data: ${Math.round(safeHours * MINUTES_PER_HOUR)}m old`
   }
   if (safeHours < HOURS_PER_DAY) {
-    return `Updated ${safeHours.toFixed(1)}h ago`
+    return `Orbit data: ${safeHours.toFixed(1)}h old`
   }
-  return `Updated ${(safeHours / HOURS_PER_DAY).toFixed(1)}d ago`
+  return `Orbit data: ${(safeHours / HOURS_PER_DAY).toFixed(1)}d old`
 }

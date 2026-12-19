@@ -57,6 +57,10 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
                 </span>
               </p>
               <p className="sync__orbit">{catalog.orbitSummary}</p>
+              <p className="sync__note">
+                Live position is calculated every second from CelesTrak's latest orbital
+                snapshot (published every ~6–12h, accurate for 24h+).
+              </p>
             </>
           ) : (
             <p className="sync__message" role={catalog.kind === 'error' ? 'alert' : undefined}>

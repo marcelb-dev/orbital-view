@@ -71,6 +71,7 @@
 
 .sync__meta,
 .sync__orbit,
+.sync__note,
 .sync__message {
   margin: 10px 0 0;
 }
@@ -90,13 +91,19 @@
   font-size: 13px;
 }
 
+.sync__note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .sync__badge {
   padding: 2px 8px;
   border: 1px solid var(--line);
   border-radius: 999px;
 }
 
-.sync__badge[data-freshness='Fresh'] { color: var(--cyan); }
+.sync__badge[data-freshness='Valid'] { color: var(--cyan); }
 .sync__badge[data-freshness='Aging'] { color: var(--amber); }
 .sync__badge[data-freshness='Stale'] { color: #e0a090; }
 .sync__badge[data-freshness='Error'] { color: #e0a090; }
