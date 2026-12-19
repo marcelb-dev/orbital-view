@@ -1,9 +1,11 @@
 import type { GlobeInstance } from 'globe.gl'
 import type { Object3D } from 'three'
 import type { IssPosition } from '../../../services/orbit.ts'
+import { bindObjectNameTooltip } from '../../Hud/objectNameTooltip.ts'
 import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
-import { issLook, type IssMarker } from './issModel.ts'
+import { issIdentity, issLook, type IssMarker } from './issModel.ts'
 import './issLabel.css'
+import '../../Hud/objectNameTooltip.css'
 
 const EARTH_RADIUS_KM = 6371
 
@@ -50,6 +52,27 @@ export function issRingsData(marker: IssMarker | null): IssMarker[] {
   return [issRingDatum]
 }
 
+/**
+ * three-globe keys HTML elements by object identity. A new marker every second
+ * tears down the ISS label DOM node and drops an open hover tooltip with it.
+ * Reuse one datum so the live ISS can move without remounting the label.
+ */
+const issHtmlDatum: IssMarker = { lat: 0, lng: 0, alt: 0 }
+
+export function resetIssHtmlDatum(): void {
+  issHtmlDatum.lat = 0
+  issHtmlDatum.lng = 0
+  issHtmlDatum.alt = 0
+}
+
+export function issHtmlElementsData(marker: IssMarker | null): IssMarker[] {
+  if (!marker) return []
+  issHtmlDatum.lat = marker.lat
+  issHtmlDatum.lng = marker.lng
+  issHtmlDatum.alt = marker.alt
+  return [issHtmlDatum]
+}
+
 export function createIssLabelElement(): HTMLDivElement {
   const label = document.createElement('div')
   label.className = 'iss-label'
@@ -58,8 +81,9 @@ export function createIssLabelElement(): HTMLDivElement {
   label.style.whiteSpace = 'nowrap'
   const text = document.createElement('span')
   text.className = 'iss-label__text'
-  text.textContent = issLook.labelText
+  text.textContent = issIdentity.label
   label.append(text)
+  bindObjectNameTooltip(text, issIdentity.fullName)
   return label
 }
 

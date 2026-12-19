@@ -43,6 +43,10 @@
   font-size: 12px;
 }
 
+.shell__target .object-tooltip {
+  color: var(--text);
+}
+
 @media (max-width: 640px) {
   .shell__header {
     top: 12px;

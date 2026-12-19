@@ -4,13 +4,28 @@ export interface IssMarker {
   alt: number
 }
 
+/** Tracked-object identity. `label` is the short HUD/globe name; `fullName` feeds the hover tooltip. */
+export interface TrackedObject {
+  label: string
+  name: string
+  fullName: string
+  noradId: number | null
+}
+
+export const issIdentity: TrackedObject = {
+  label: 'ISS',
+  name: 'ISS (ZARYA)',
+  fullName: 'International Space Station',
+  noradId: 25544,
+}
+
 export const issLook = {
   placeholderColor: '#fff4cc',
   ringColor: '#e6b15a',
   ringMaxRadius: 4,
   ringPropagationSpeed: 0.75,
   ringRepeatPeriod: 2600,
-  labelText: 'ISS',
+  labelText: issIdentity.label,
   labelColor: '#fff4cc',
 } as const
 

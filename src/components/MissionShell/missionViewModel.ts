@@ -28,6 +28,8 @@ export type CatalogSyncView =
 export interface MissionViewState {
   title: string
   targetLabel: string
+  objectLabel: string
+  fullName: string
   catalog: CatalogSyncView
   gp: IssGpData | null
 }
@@ -69,6 +71,8 @@ export function useMissionViewModel(
   return {
     title: missionTitle,
     targetLabel: formatTarget(missionTarget),
+    objectLabel: missionTarget.label,
+    fullName: missionTarget.fullName,
     catalog,
     gp,
   }

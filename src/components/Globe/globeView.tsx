@@ -12,7 +12,7 @@ import type { Group } from 'three'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
 import { computeTrajectoryArrowPose } from '../../services/trajectoryArrow.ts'
-import { applyIssLook, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
+import { applyIssLook, issHtmlElementsData, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { GithubLink } from '../Hud/githubLink.tsx'
 import {
@@ -173,7 +173,7 @@ export function GlobeView({
       globe
         .customLayerData(empty.objects)
         .ringsData(issRingsData(null))
-        .htmlElementsData(empty.htmlElements)
+        .htmlElementsData(issHtmlElementsData(null))
         .pathsData([])
       if (arrow) hideTrajectoryArrow(arrow)
       return
@@ -182,7 +182,7 @@ export function GlobeView({
     globe
       .customLayerData(layers.objects)
       .ringsData(issRingsData(marker))
-      .htmlElementsData(layers.htmlElements)
+      .htmlElementsData(issHtmlElementsData(marker))
       .pathsData(pathData(track))
     if (arrow && gp) {
       updateTrajectoryArrow(globe, arrow, computeTrajectoryArrowPose(gp, new Date(position.timestampIso)))
