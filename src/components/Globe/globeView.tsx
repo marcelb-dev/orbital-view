@@ -15,6 +15,7 @@ import { computeTrajectoryArrowPose, trajectoryPulsePhase } from '../../services
 import { applyIssLook, issHtmlElementsData, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { GithubLink } from '../Hud/githubLink.tsx'
+import { bindCameraRoll, isGlobeCamera, measureCameraRoll } from './cameraRoll.ts'
 import { RecenterButton, RefreshButton } from './globeControls.tsx'
 import {
   createTrajectoryArrow,
@@ -31,12 +32,19 @@ import {
   draggedPastReturn,
   followView,
   lockOnView,
+  prefersReducedMotion,
   recenterDurationMs,
   recenterView,
   type PointerSample,
 } from './cameraLock.ts'
 import { formatIssSpeed } from './globeModel.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
+import {
+  accumulateTwist,
+  fingerAngle,
+  northUpRoll,
+  twistRollDelta,
+} from './twistGesture.ts'
 import { isWebGlAvailable } from './webgl.ts'
 import './globeView.css'
 
@@ -117,6 +125,7 @@ function GlobeStage({
   globeRef,
   arrowRef,
   aimed,
+  rollRef,
   onUnavailable,
   onPointerDown,
   onPointerMove,
@@ -128,11 +137,12 @@ function GlobeStage({
   globeRef: RefObject<GlobeInstance | null>
   arrowRef: RefObject<Group | null>
   aimed: RefObject<boolean>
+  rollRef: RefObject<number>
   onUnavailable: () => void
   onPointerDown: (event: PointerEvent<HTMLDivElement>) => void
   onPointerMove: (event: PointerEvent<HTMLDivElement>) => void
-  onPointerUp: () => void
-  onPointerCancel: () => void
+  onPointerUp: (event: PointerEvent<HTMLDivElement>) => void
+  onPointerCancel: (event: PointerEvent<HTMLDivElement>) => void
   onWheel: () => void
 }) {
   useEffect(() => {
@@ -146,6 +156,7 @@ function GlobeStage({
       return
     }
     globeRef.current = globe
+    const unbindRoll = bindCameraRoll(globe, () => rollRef.current)
     const arrow = createTrajectoryArrow()
     globe.scene().add(arrow)
     arrowRef.current = arrow
@@ -158,6 +169,7 @@ function GlobeStage({
     observer.observe(host)
     return () => {
       observer.disconnect()
+      unbindRoll()
       globe.scene().remove(arrow)
       disposeTrajectoryArrow(arrow)
       arrowRef.current = null
@@ -167,7 +179,7 @@ function GlobeStage({
       aimed.current = false
       clearIssLabelRevealTimers()
     }
-  }, [aimed, arrowRef, globeRef, hostRef, onUnavailable])
+  }, [aimed, arrowRef, globeRef, hostRef, onUnavailable, rollRef])
 
   return (
     <div
@@ -180,6 +192,14 @@ function GlobeStage({
       onWheel={onWheel}
     />
   )
+}
+
+function touchPair(pointers: Map<number, PointerSample>): [PointerSample, PointerSample] | null {
+  if (pointers.size < 2) return null
+  const points = [...pointers.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([, point]) => point)
+  return [points[0], points[1]]
 }
 
 export function GlobeView({
@@ -202,6 +222,12 @@ export function GlobeView({
   const dragOrigin = useRef<PointerSample | null>(null)
   const positionRef = useRef<IssPosition | null>(position)
   const gpRef = useRef<IssGpData | null>(gp)
+  const rollRef = useRef(0)
+  const rollResetRef = useRef<{ from: number; started: number; duration: number } | null>(null)
+  const activePointers = useRef(new Map<number, PointerSample>())
+  const twistLastAngle = useRef<number | null>(null)
+  const twistAccumulated = useRef(0)
+  const twistBaseRoll = useRef(0)
   const [locked, setLocked] = useState(false)
   const [webglBlocked, setWebglBlocked] = useState(() => !isWebGlAvailable())
   const markWebglUnavailable = useCallback(() => {
@@ -230,6 +256,15 @@ export function GlobeView({
       const arrow = arrowRef.current
       const live = positionRef.current
       const elements = gpRef.current
+      const reset = rollResetRef.current
+      if (reset) {
+        rollRef.current = northUpRoll(reset.from, now - reset.started, reset.duration)
+        if (now - reset.started >= reset.duration) rollResetRef.current = null
+      }
+      const camera = globe?.camera()
+      if (isGlobeCamera(camera) && hostRef.current) {
+        hostRef.current.dataset.cameraRoll = measureCameraRoll(camera).toFixed(4)
+      }
       if (globe && arrow && live && elements) {
         const reducedMotion =
           typeof window.matchMedia === 'function' &&
@@ -298,6 +333,7 @@ export function GlobeView({
     const globe = globeRef.current
     if (!globe || !position) return
     globe.pointOfView(lockOnView(position), LOCK_ON_MS)
+    resetRollToNorth(prefersReducedMotion() ? 0 : LOCK_ON_MS)
     lockedRef.current = true
     setLocked(true)
   }
@@ -309,14 +345,67 @@ export function GlobeView({
     globe.pointOfView(followView(target), transitionMs)
   }
 
+  function resetRollToNorth(durationMs: number) {
+    if (durationMs <= 0) {
+      rollResetRef.current = null
+      rollRef.current = 0
+      return
+    }
+    rollResetRef.current = {
+      from: rollRef.current,
+      started: performance.now(),
+      duration: durationMs,
+    }
+  }
+
+  function syncTwistFromPointers() {
+    const pair = touchPair(activePointers.current)
+    if (!pair) {
+      twistLastAngle.current = null
+      twistAccumulated.current = 0
+      return
+    }
+    const angle = fingerAngle(pair[0], pair[1])
+    if (twistLastAngle.current === null) {
+      twistLastAngle.current = angle
+      twistAccumulated.current = 0
+      twistBaseRoll.current = rollRef.current
+      return
+    }
+    twistAccumulated.current = accumulateTwist(
+      twistAccumulated.current,
+      twistLastAngle.current,
+      angle,
+    )
+    twistLastAngle.current = angle
+    rollRef.current = twistBaseRoll.current + twistRollDelta(twistAccumulated.current)
+  }
+
   function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    const firstPointer = activePointers.current.size === 0
+    activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     interactingRef.current = true
-    draggedRef.current = false
-    dragOrigin.current = { x: event.clientX, y: event.clientY }
+    if (firstPointer) {
+      draggedRef.current = false
+      dragOrigin.current = { x: event.clientX, y: event.clientY }
+    } else {
+      rollResetRef.current = null
+      draggedRef.current = true
+      syncTwistFromPointers()
+    }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (activePointers.current.has(event.pointerId)) {
+      activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    }
+    if (activePointers.current.size >= 2) {
+      rollResetRef.current = null
+      draggedRef.current = true
+      syncTwistFromPointers()
+      return
+    }
     const origin = dragOrigin.current
     if (!origin || draggedRef.current) return
     if (draggedPastReturn(origin, { x: event.clientX, y: event.clientY })) {
@@ -324,11 +413,26 @@ export function GlobeView({
     }
   }
 
-  function onStagePointerEnd() {
+  function onStagePointerEnd(event: PointerEvent<HTMLDivElement>) {
+    activePointers.current.delete(event.pointerId)
+    if (activePointers.current.size >= 2) {
+      twistLastAngle.current = null
+      syncTwistFromPointers()
+      return
+    }
+    if (activePointers.current.size === 1) {
+      twistLastAngle.current = null
+      twistAccumulated.current = 0
+      const remaining = activePointers.current.values().next().value
+      if (remaining) dragOrigin.current = remaining
+      return
+    }
     const dragged = draggedRef.current
     interactingRef.current = false
     draggedRef.current = false
     dragOrigin.current = null
+    twistLastAngle.current = null
+    twistAccumulated.current = 0
     if (dragged) followNow(RETURN_MS)
   }
 
@@ -343,6 +447,7 @@ export function GlobeView({
     const target = positionRef.current
     if (!globe || !target) return
     globe.pointOfView(recenterView(target), recenterDurationMs())
+    resetRollToNorth(recenterDurationMs())
   }
 
   return (
@@ -365,6 +470,7 @@ export function GlobeView({
             globeRef={globeRef}
             arrowRef={arrowRef}
             aimed={aimed}
+            rollRef={rollRef}
             onUnavailable={markWebglUnavailable}
             onPointerDown={onStagePointerDown}
             onPointerMove={onStagePointerMove}
