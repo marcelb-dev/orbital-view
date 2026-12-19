@@ -17,14 +17,15 @@ describe('formatIssOrbitSummary', () => {
 
 describe('formatSyncAge', () => {
   it('shows minutes under an hour, hours under a day, and days after that', () => {
-    expect(formatSyncAge(0)).toBe('Updated 0m ago')
-    expect(formatSyncAge(0.2)).toBe('Updated 12m ago')
-    expect(formatSyncAge(10.9)).toBe('Updated 10.9h ago')
-    expect(formatSyncAge(36)).toBe('Updated 1.5d ago')
+    expect(formatSyncAge(0)).toBe('Orbit data: 0m old')
+    expect(formatSyncAge(0.2)).toBe('Orbit data: 12m old')
+    expect(formatSyncAge(10.9)).toBe('Orbit data: 10.9h old')
+    expect(formatSyncAge(11.3)).toBe('Orbit data: 11.3h old')
+    expect(formatSyncAge(36)).toBe('Orbit data: 1.5d old')
   })
 
   it('treats invalid or negative ages as just updated', () => {
-    expect(formatSyncAge(-3)).toBe('Updated 0m ago')
-    expect(formatSyncAge(Number.NaN)).toBe('Updated 0m ago')
+    expect(formatSyncAge(-3)).toBe('Orbit data: 0m old')
+    expect(formatSyncAge(Number.NaN)).toBe('Orbit data: 0m old')
   })
 })

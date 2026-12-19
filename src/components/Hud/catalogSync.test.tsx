@@ -6,10 +6,13 @@ import { CatalogSync } from './catalogSync.tsx'
 
 const ready: CatalogSyncView = {
   kind: 'ready',
-  ageLabel: 'Updated 10.9h ago',
-  freshness: 'Fresh',
+  ageLabel: 'Orbit data: 10.9h old',
+  freshness: 'Valid',
   orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
 }
+
+const accuracyNote =
+  "Live position is calculated every second from CelesTrak's latest orbital snapshot (published every ~6–12h, accurate for 24h+)."
 
 afterEach(() => {
   cleanup()
@@ -24,10 +27,11 @@ describe('CatalogSync', () => {
     render(<CatalogSync catalog={ready} />)
 
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(toggle().textContent).toContain('Fresh')
+    expect(toggle().textContent).toContain('Valid')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
     expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
     expect(screen.queryByText('CelesTrak · every 6h')).toBeNull()
+    expect(screen.queryByText(accuracyNote)).toBeNull()
   })
 
   it('expands on click, then closes on a second click and on Escape', () => {
@@ -37,9 +41,11 @@ describe('CatalogSync', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
     expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
-    expect(screen.getByText('Updated 10.9h ago')).toBeTruthy()
+    expect(screen.getByText('Orbit data: 10.9h old')).toBeTruthy()
     expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
-    expect(screen.getAllByText('Fresh').length).toBeGreaterThan(0)
+    expect(screen.getByText(accuracyNote)).toBeTruthy()
+    expect(screen.getAllByText('Valid').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Fresh')).toBeNull()
     expect(screen.queryByText('ISS (ZARYA) · NORAD 25544')).toBeNull()
     expect(screen.queryByText(/Epoch /)).toBeNull()
     expect(screen.queryByText(/Mean motion/)).toBeNull()

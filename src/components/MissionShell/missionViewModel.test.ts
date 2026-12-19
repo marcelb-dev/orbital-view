@@ -40,14 +40,29 @@ describe('useMissionViewModel', () => {
     })
     expect(result.current.catalog).toEqual(
       expect.objectContaining({
-        ageLabel: expect.stringMatching(/^Updated .+ ago$/),
-        freshness: expect.stringMatching(/^(Fresh|Aging|Stale)$/),
+        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        freshness: expect.stringMatching(/^(Valid|Aging|Stale)$/),
       }),
     )
     expect(result.current.catalog).not.toHaveProperty('identity')
     expect(result.current.catalog).not.toHaveProperty('epochUtc')
     expect(result.current.catalog).not.toHaveProperty('elements')
+  })
 
+  it('labels a recent orbital snapshot as Valid', async () => {
+    const recentIss = {
+      ...iss,
+      epoch: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    }
+    const { result } = renderHook(() => useMissionViewModel(async () => recentIss))
+
+    await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
+    expect(result.current.catalog).toEqual(
+      expect.objectContaining({
+        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        freshness: 'Valid',
+      }),
+    )
   })
 
   it('keeps catalog errors on the view model when GP loading fails', async () => {
