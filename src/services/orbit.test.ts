@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import csv from '../../public/data/iss-gp.csv?raw'
 import { parseIssGpCsv } from './celestrak.ts'
-import { computeOrbitTrack, propagateIssPosition } from './orbit.ts'
+import { computeOrbitRing, computeOrbitTrack, propagateIssPosition, type TrackPoint } from './orbit.ts'
 
 const gp = parseIssGpCsv(csv)
 const epoch = new Date(`${gp.epoch}Z`)
@@ -51,6 +51,67 @@ describe('computeOrbitTrack', () => {
       expect(Math.abs(next.lat - prev.lat)).toBeLessThan(5)
       const deltaLng = Math.abs(next.lng - prev.lng)
       expect(Math.min(deltaLng, 360 - deltaLng)).toBeLessThan(6)
+    }
+  })
+})
+
+function wrappedLngDelta(a: number, b: number): number {
+  const delta = Math.abs(a - b)
+  return Math.min(delta, 360 - delta)
+}
+
+function ringCrossesDateline(points: readonly TrackPoint[]): boolean {
+  for (let index = 1; index < points.length; index += 1) {
+    const prev = points[index - 1]
+    const next = points[index]
+    if (prev && next && Math.abs(next.lng - prev.lng) > 180) return true
+  }
+  return false
+}
+
+describe('computeOrbitRing', () => {
+  const at = epoch
+  const ring = computeOrbitRing(gp, at)
+  const live = propagateIssPosition(gp, at)
+
+  it('closes on the live ISS position', () => {
+    const first = ring[0]
+    const last = ring[ring.length - 1]
+    expect(first).toEqual({ lat: live.lat, lng: live.lng, altitudeKm: live.altitudeKm })
+    expect(last).toEqual(first)
+    expect(ring.length).toBeGreaterThan(90)
+  })
+
+  it('keeps consecutive samples continuous, including the close', () => {
+    for (let index = 1; index < ring.length; index += 1) {
+      const prev = ring[index - 1]
+      const next = ring[index]
+      if (!prev || !next) throw new Error('missing ring point')
+      expect(Math.abs(next.lat - prev.lat)).toBeLessThan(5)
+      // Instantaneous rings keep the full orbital longitude rate; 8° still rejects a ~23° Earth-rotation gap.
+      expect(wrappedLngDelta(prev.lng, next.lng)).toBeLessThan(8)
+    }
+  })
+
+  it('crosses ±180° without dropping the connecting step', () => {
+    let crossingRing = ring
+    for (let minute = 0; minute < 120 && !ringCrossesDateline(crossingRing); minute += 1) {
+      crossingRing = computeOrbitRing(gp, new Date(at.getTime() + minute * 60_000))
+    }
+    expect(ringCrossesDateline(crossingRing)).toBe(true)
+
+    const crossings: Array<{ prev: TrackPoint; next: TrackPoint }> = []
+    for (let index = 1; index < crossingRing.length; index += 1) {
+      const prev = crossingRing[index - 1]
+      const next = crossingRing[index]
+      if (prev && next && Math.abs(next.lng - prev.lng) > 180) {
+        crossings.push({ prev, next })
+      }
+    }
+    expect(crossings.length).toBeGreaterThan(0)
+    for (const { prev, next } of crossings) {
+      expect(wrappedLngDelta(prev.lng, next.lng)).toBeLessThan(8)
+      expect(Math.abs(next.lat - prev.lat)).toBeLessThan(5)
     }
   })
 })
