@@ -6,6 +6,14 @@ import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
+const globeMount = vi.hoisted(() => ({
+  webglAvailable: true,
+  throwOnInit: false,
+}))
+
+vi.mock('./webgl.ts', () => ({
+  isWebGlAvailable: () => globeMount.webglAvailable,
+}))
 
 vi.mock('globe.gl', () => {
   function createGlobe() {
@@ -23,6 +31,7 @@ vi.mock('globe.gl', () => {
 
   return {
     default: vi.fn(function Globe() {
+      if (globeMount.throwOnInit) throw new Error('WebGL init failed')
       return createGlobe()
     }),
   }
@@ -70,6 +79,8 @@ function globeStage() {
 
 beforeEach(() => {
   pointOfView.mockReset()
+  globeMount.webglAvailable = true
+  globeMount.throwOnInit = false
   globeState.position = null
   globeState.marker = null
   globeState.track = []
@@ -241,5 +252,43 @@ describe('GlobeView lock-on', () => {
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
     expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+  })
+})
+
+describe('GlobeView HUD GitHub link', () => {
+  it('keeps a GitHub link with a safe rel in the HUD', () => {
+    render(<GlobeView gp={null} />)
+
+    const link = screen.getByRole('link', { name: 'GitHub' })
+    expect(link.getAttribute('href')).toBe('https://github.com/marcelb-dev/orbital-view')
+    expect(link.getAttribute('target')).toBe('_blank')
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+  })
+})
+
+describe('GlobeView WebGL fallback', () => {
+  it('shows a fallback notice and keeps telemetry and GitHub when WebGL is unavailable', () => {
+    globeMount.webglAvailable = false
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    expect(screen.getByRole('status').textContent).toContain('3D WebGL is unavailable')
+    expect(screen.getByRole('status').textContent).toMatch(/hardware acceleration|corporate/i)
+    expect(document.querySelector('.globe__stage')).toBeNull()
+    expect(document.querySelector('.globe__readout')?.textContent).toContain('12.50°')
+    expect(screen.getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe(
+      'https://github.com/marcelb-dev/orbital-view',
+    )
+    expect(lockButton()).toHaveProperty('disabled', true)
+  })
+
+  it('shows the same fallback when globe.gl initialization throws', () => {
+    globeMount.throwOnInit = true
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    expect(screen.getByRole('status').textContent).toContain('3D WebGL is unavailable')
+    expect(document.querySelector('.globe__readout')?.textContent).toContain('40.00°')
+    expect(screen.getByRole('link', { name: 'GitHub' })).toBeTruthy()
   })
 })
