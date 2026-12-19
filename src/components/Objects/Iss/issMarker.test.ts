@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { IssPosition } from '../../../services/orbit.ts'
-import { issLook } from './issModel.ts'
+import { issLook, issModelUrl } from './issModel.ts'
 import { issLayerData, issMarkerFromPosition } from './issMarker.ts'
 
 const position: IssPosition = {
@@ -12,7 +12,7 @@ const position: IssPosition = {
 }
 
 describe('issMarkerFromPosition', () => {
-  it('places the ISS point, ring, and label from a live position', () => {
+  it('places the ISS object, ring, and label from a live position', () => {
     const marker = issMarkerFromPosition(position)
     const alt = 420 / 6371
 
@@ -26,25 +26,25 @@ describe('issMarkerFromPosition', () => {
     })
 
     const layers = issLayerData(marker)
-    expect(layers.points).toEqual([marker])
+    expect(layers.objects).toEqual([marker])
     expect(layers.rings).toEqual([marker])
     expect(layers.labels).toEqual([marker])
+    expect(layers).not.toHaveProperty('points')
   })
 
   it('wraps the ISS label across the dateline', () => {
     expect(issMarkerFromPosition({ ...position, lng: 175 }).labelLng).toBe(-175)
   })
 
-  it('clears the marker, ring, and label layers when there is no position', () => {
-    expect(issLayerData(null)).toEqual({ points: [], rings: [], labels: [] })
+  it('clears the object, ring, and label layers when there is no position', () => {
+    expect(issLayerData(null)).toEqual({ objects: [], rings: [], labels: [] })
   })
 })
 
 describe('issLook', () => {
-  it('keeps the live ISS point, ring, and label styling', () => {
+  it('keeps the live ISS ring and label styling', () => {
     expect(issLook).toEqual({
-      pointColor: '#fff4cc',
-      pointRadius: 2.2,
+      placeholderColor: '#fff4cc',
       ringColor: '#e6b15a',
       ringMaxRadius: 4,
       ringPropagationSpeed: 1.2,
@@ -53,5 +53,10 @@ describe('issLook', () => {
       labelColor: '#fff4cc',
       labelSize: 6,
     })
+  })
+
+  it('loads the ISS model from the Vite base path', () => {
+    expect(issModelUrl('/orbital-view/')).toBe('/orbital-view/models/iss.glb')
+    expect(issModelUrl()).toBe(`${import.meta.env.BASE_URL}models/iss.glb`)
   })
 })

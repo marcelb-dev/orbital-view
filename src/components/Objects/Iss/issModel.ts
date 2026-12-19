@@ -8,8 +8,7 @@ export interface IssMarker {
 }
 
 export const issLook = {
-  pointColor: '#fff4cc',
-  pointRadius: 2.2,
+  placeholderColor: '#fff4cc',
   ringColor: '#e6b15a',
   ringMaxRadius: 4,
   ringPropagationSpeed: 1.2,
@@ -18,3 +17,10 @@ export const issLook = {
   labelColor: '#fff4cc',
   labelSize: 6,
 } as const
+
+/** Longest axis of the station, in globe units. Earth radius is 100. */
+export const ISS_TARGET_SIZE = 7
+
+export function issModelUrl(baseUrl = import.meta.env.BASE_URL): string {
+  return `${baseUrl}models/iss.glb`
+}
