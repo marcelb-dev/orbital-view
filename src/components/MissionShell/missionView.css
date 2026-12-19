@@ -4,16 +4,12 @@
   padding: 28px 0 72px;
 }
 
-.shell__kicker,
-.phase__status {
+.shell__kicker {
   margin: 0;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 12px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-}
-
-.shell__kicker {
   color: var(--cyan);
 }
 
@@ -26,8 +22,7 @@
 }
 
 .shell__target,
-.shell__status-head p,
-.phase__summary {
+.shell__status-head p {
   margin: 0;
   color: var(--muted);
 }
@@ -38,15 +33,10 @@
 
 .shell__status {
   margin-top: 40px;
-  padding: 20px 20px 8px;
+  padding: 20px;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-raise) 88%, transparent);
-}
-
-.shell__sync {
-  margin-top: 16px;
-  padding-bottom: 20px;
 }
 
 .shell__status-head {
@@ -63,55 +53,6 @@
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.01em;
-}
-
-.shell__status-head strong {
-  color: var(--text);
-  font-weight: 600;
-}
-
-.phases {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.phase {
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.phase:last-child {
-  border-bottom: 0;
-}
-
-.phase__row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: baseline;
-}
-
-.phase__label {
-  font-size: 16px;
-}
-
-.phase__status {
-  color: var(--muted);
-}
-
-.phase[data-status='complete'] .phase__status {
-  color: var(--cyan);
-}
-
-.phase[data-status='active'] .phase__label,
-.phase[data-status='active'] .phase__status {
-  color: var(--amber);
-}
-
-.phase__summary {
-  margin-top: 4px;
-  font-size: 14px;
 }
 
 .sync__identity,

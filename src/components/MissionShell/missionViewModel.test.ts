@@ -23,24 +23,34 @@ const iss: IssGpData = {
 }
 
 describe('useMissionViewModel', () => {
-  it('shows the live globe as the active phase and the ISS sync box', async () => {
+  it('loads the ISS target and catalog sync without mission phases', async () => {
     const { result } = renderHook(() => useMissionViewModel(async () => iss))
 
+    expect(result.current.title).toBe('Orbital View')
     expect(result.current.targetLabel).toBe('ISS (ZARYA) · NORAD 25544')
-    expect(result.current.phases.map((phase) => [phase.id, phase.status])).toEqual([
-      ['scaffold', 'complete'],
-      ['catalog', 'complete'],
-      ['propagation', 'complete'],
-      ['globe', 'active'],
-      ['hud', 'upcoming'],
-    ])
+    expect(result.current).not.toHaveProperty('phases')
+    expect(result.current).not.toHaveProperty('activePhase')
+    expect(result.current.catalog.kind).toBe('loading')
 
     await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
+    expect(result.current.gp).toEqual(iss)
     expect(result.current.catalog).toMatchObject({
       identity: 'ISS (ZARYA) · NORAD 25544',
       epochUtc: '2026-12-18T05:21:43.628832 UTC',
       elements:
         'Mean motion 15.4991 revs/day · Inclination 51.6314° · Eccentricity 0.00069578 · Rev 60028',
     })
+  })
+
+  it('keeps catalog errors on the view model when GP loading fails', async () => {
+    const { result } = renderHook(() =>
+      useMissionViewModel(async () => {
+        throw new Error('Catalog sync failed')
+      }),
+    )
+
+    await waitFor(() => expect(result.current.catalog.kind).toBe('error'))
+    expect(result.current.catalog).toEqual({ kind: 'error', message: 'Catalog sync failed' })
+    expect(result.current.gp).toBeNull()
   })
 })
