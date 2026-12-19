@@ -1,9 +1,13 @@
 const TOOLTIP_CLASS = 'object-tooltip'
 
+/** Keep the globe tooltip readable after the ISS drifts out from under a stationary cursor. */
+export const TOOLTIP_LINGER_MS = 2000
+
 interface TrackedTrigger {
   trigger: HTMLElement
   fullName: string
   tooltip: HTMLDivElement | null
+  hideTimer: number | null
 }
 
 const tracked = new Map<HTMLElement, TrackedTrigger>()
@@ -29,13 +33,21 @@ function pointInRect(x: number, y: number, rect: DOMRectReadOnly): boolean {
   return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 }
 
+function cancelHide(entry: TrackedTrigger) {
+  if (entry.hideTimer === null) return
+  window.clearTimeout(entry.hideTimer)
+  entry.hideTimer = null
+}
+
 function hideEntry(entry: TrackedTrigger) {
+  cancelHide(entry)
   entry.tooltip?.remove()
   entry.tooltip = null
   entry.trigger.removeAttribute('aria-describedby')
 }
 
 function showEntry(entry: TrackedTrigger) {
+  cancelHide(entry)
   if (entry.tooltip) return
   tooltipSeq += 1
   const tooltip = createObjectTooltip(entry.fullName, `object-tooltip-${tooltipSeq}`)
@@ -43,6 +55,14 @@ function showEntry(entry: TrackedTrigger) {
   const host = entry.trigger.parentElement ?? entry.trigger
   host.append(tooltip)
   entry.tooltip = tooltip
+}
+
+function scheduleHide(entry: TrackedTrigger) {
+  if (!entry.tooltip || entry.hideTimer !== null) return
+  entry.hideTimer = window.setTimeout(() => {
+    entry.hideTimer = null
+    hideEntry(entry)
+  }, TOOLTIP_LINGER_MS)
 }
 
 function pruneDisconnected() {
@@ -63,7 +83,7 @@ function onPointerMove(event: PointerEvent) {
     if (pointInRect(event.clientX, event.clientY, entry.trigger.getBoundingClientRect())) {
       showEntry(entry)
     } else {
-      hideEntry(entry)
+      scheduleHide(entry)
     }
   }
 }
@@ -87,10 +107,11 @@ function ensureListening() {
 /**
  * Show `fullName` while the pointer is over `trigger`. The globe ISS label keeps
  * `pointer-events: none` so dragging still hits the canvas, so hover is detected
- * from pointer coordinates as well as mouseenter.
+ * from pointer coordinates as well as mouseenter. Leaving the label starts a
+ * short linger so a moving ISS does not snatch the name away mid-read.
  */
 export function bindObjectNameTooltip(trigger: HTMLElement, fullName: string): () => void {
-  const entry: TrackedTrigger = { trigger, fullName, tooltip: null }
+  const entry: TrackedTrigger = { trigger, fullName, tooltip: null, hideTimer: null }
   tracked.set(trigger, entry)
   ensureListening()
 
@@ -98,21 +119,21 @@ export function bindObjectNameTooltip(trigger: HTMLElement, fullName: string): (
     showEntry(entry)
   }
 
-  function hide() {
-    hideEntry(entry)
+  function hideSoon() {
+    scheduleHide(entry)
   }
 
   trigger.addEventListener('mouseenter', show)
-  trigger.addEventListener('mouseleave', hide)
+  trigger.addEventListener('mouseleave', hideSoon)
   trigger.addEventListener('focus', show)
-  trigger.addEventListener('blur', hide)
+  trigger.addEventListener('blur', hideSoon)
 
   return () => {
-    hide()
+    hideEntry(entry)
     tracked.delete(trigger)
     trigger.removeEventListener('mouseenter', show)
-    trigger.removeEventListener('mouseleave', hide)
+    trigger.removeEventListener('mouseleave', hideSoon)
     trigger.removeEventListener('focus', show)
-    trigger.removeEventListener('blur', hide)
+    trigger.removeEventListener('blur', hideSoon)
   }
 }

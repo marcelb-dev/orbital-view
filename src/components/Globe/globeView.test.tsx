@@ -3,14 +3,23 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeState } from './globeModel.ts'
 import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts'
-import { resetIssRingDatum } from '../Objects/Iss/issMarker.ts'
+import { TOOLTIP_LINGER_MS } from '../Hud/objectNameTooltip.ts'
+import { resetIssHtmlDatum, resetIssRingDatum } from '../Objects/Iss/issMarker.ts'
+import { issIdentity } from '../Objects/Iss/issModel.ts'
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
 const ringsData = vi.fn()
+const htmlElementsData = vi.fn()
 const globeMount = vi.hoisted(() => ({
   webglAvailable: true,
   throwOnInit: false,
+}))
+const htmlLayer = vi.hoisted(() => ({
+  host: null as HTMLElement | null,
+  factory: null as null | (() => HTMLElement),
+  datum: null as unknown,
+  node: null as HTMLElement | null,
 }))
 
 vi.mock('./webgl.ts', () => ({
@@ -18,7 +27,25 @@ vi.mock('./webgl.ts', () => ({
 }))
 
 vi.mock('globe.gl', () => {
-  function createGlobe() {
+  function digestHtml(data: unknown) {
+    htmlElementsData(data)
+    const next = Array.isArray(data) ? data[0] : null
+    if (!next) {
+      htmlLayer.node?.remove()
+      htmlLayer.node = null
+      htmlLayer.datum = null
+      return
+    }
+    if (htmlLayer.datum !== next) {
+      htmlLayer.node?.remove()
+      htmlLayer.node = htmlLayer.factory?.() ?? null
+      if (htmlLayer.node && htmlLayer.host) htmlLayer.host.append(htmlLayer.node)
+      htmlLayer.datum = next
+    }
+  }
+
+  function createGlobe(host: HTMLElement) {
+    htmlLayer.host = host
     const globe: Record<string | symbol, unknown> = {}
     const proxy: typeof globe = new Proxy(globe, {
       get(_target, prop) {
@@ -29,7 +56,27 @@ vi.mock('globe.gl', () => {
             return proxy
           }
         }
-        if (prop === '_destructor') return vi.fn()
+        if (prop === 'htmlElement') {
+          return (factory: () => HTMLElement) => {
+            htmlLayer.factory = factory
+            return proxy
+          }
+        }
+        if (prop === 'htmlElementsData') {
+          return (data: unknown) => {
+            digestHtml(data)
+            return proxy
+          }
+        }
+        if (prop === '_destructor') {
+          return () => {
+            htmlLayer.node?.remove()
+            htmlLayer.node = null
+            htmlLayer.datum = null
+            htmlLayer.factory = null
+            htmlLayer.host = null
+          }
+        }
         if (prop === 'width' || prop === 'height') return vi.fn()
         return () => proxy
       },
@@ -38,9 +85,9 @@ vi.mock('globe.gl', () => {
   }
 
   return {
-    default: vi.fn(function Globe() {
+    default: vi.fn(function Globe(host: HTMLElement) {
       if (globeMount.throwOnInit) throw new Error('WebGL init failed')
-      return createGlobe()
+      return createGlobe(host)
     }),
   }
 })
@@ -95,7 +142,13 @@ function setPageVisibility(state: DocumentVisibilityState) {
 beforeEach(() => {
   pointOfView.mockReset()
   ringsData.mockReset()
+  htmlElementsData.mockReset()
+  htmlLayer.host = null
+  htmlLayer.factory = null
+  htmlLayer.datum = null
+  htmlLayer.node = null
   resetIssRingDatum()
+  resetIssHtmlDatum()
   setPageVisibility('visible')
   globeMount.webglAvailable = true
   globeMount.throwOnInit = false
@@ -114,6 +167,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
@@ -345,5 +399,53 @@ describe('GlobeView WebGL fallback', () => {
     expect(screen.getByRole('status').textContent).toContain('3D WebGL is unavailable')
     expect(document.querySelector('.globe__readout')?.textContent).toContain('40.00°')
     expect(screen.getByRole('link', { name: 'GitHub' })).toBeTruthy()
+  })
+})
+
+describe('GlobeView ISS label tooltip', () => {
+  it('keeps the open tooltip and the same HTML label node across 1s ISS position updates', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+
+    const label = document.querySelector('.iss-label')
+    const text = document.querySelector('.iss-label__text')
+    if (!(label instanceof HTMLElement) || !(text instanceof HTMLElement)) {
+      throw new Error('missing ISS label')
+    }
+    const firstDatum = htmlElementsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstDatum).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
+
+    text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    setStation(13.8, 42.2)
+    rerender(<GlobeView gp={null} />)
+
+    const nextDatum = htmlElementsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(nextDatum).toBe(firstDatum)
+    expect(nextDatum).toEqual({ lat: 13.8, lng: 42.2, alt: 420 / 6371 })
+    expect(document.querySelector('.iss-label')).toBe(label)
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+  })
+
+  it('lets the globe tooltip linger after the ISS drifts away, then dismisses on globe click', () => {
+    vi.useFakeTimers()
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    const text = document.querySelector('.iss-label__text')
+    if (!(text instanceof HTMLElement)) throw new Error('missing ISS label')
+    text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+
+    text.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+    vi.advanceTimersByTime(TOOLTIP_LINGER_MS - 1)
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+
+    fireEvent.pointerDown(globeStage())
+    expect(document.querySelector('.object-tooltip')).toBeNull()
   })
 })

@@ -1,11 +1,13 @@
 /** @vitest-environment jsdom */
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TOOLTIP_LINGER_MS } from '../../Hud/objectNameTooltip.ts'
 import { createIssLabelElement } from './issMarker.ts'
 import { issIdentity } from './issModel.ts'
 
 const mounted: HTMLElement[] = []
 
 afterEach(() => {
+  vi.useRealTimers()
   for (const node of mounted) node.remove()
   mounted.length = 0
   document.querySelectorAll('.object-tooltip').forEach((node) => node.remove())
@@ -35,7 +37,8 @@ describe('ISS globe label tooltip', () => {
     expect((tooltip() as HTMLElement).style.pointerEvents).toBe('none')
   })
 
-  it('hides immediately on mouse leave, Escape, or a globe click', () => {
+  it('lingers after mouse leave, and hides immediately on Escape or a globe click', () => {
+    vi.useFakeTimers()
     const { text } = mountLabel()
     const canvas = document.createElement('canvas')
     canvas.className = 'globe__stage'
@@ -45,9 +48,18 @@ describe('ISS globe label tooltip', () => {
     text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
     expect(tooltip()?.textContent).toBe('International Space Station')
     text.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
+    expect(tooltip()?.textContent).toBe('International Space Station')
+    vi.advanceTimersByTime(TOOLTIP_LINGER_MS - 1)
+    expect(tooltip()?.textContent).toBe('International Space Station')
+    vi.advanceTimersByTime(1)
     expect(tooltip()).toBeNull()
 
     text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    text.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))
+    text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    vi.advanceTimersByTime(TOOLTIP_LINGER_MS)
+    expect(tooltip()?.textContent).toBe('International Space Station')
+
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(tooltip()).toBeNull()
 
@@ -57,6 +69,7 @@ describe('ISS globe label tooltip', () => {
   })
 
   it('shows the full name when the pointer moves over the ISS label bounds', () => {
+    vi.useFakeTimers()
     const { text } = mountLabel()
     text.getBoundingClientRect = () =>
       ({
@@ -77,6 +90,8 @@ describe('ISS globe label tooltip', () => {
     expect(tooltip()?.textContent).toBe(issIdentity.fullName)
 
     document.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, clientY: 200 }))
+    expect(tooltip()?.textContent).toBe(issIdentity.fullName)
+    vi.advanceTimersByTime(TOOLTIP_LINGER_MS)
     expect(tooltip()).toBeNull()
   })
 
