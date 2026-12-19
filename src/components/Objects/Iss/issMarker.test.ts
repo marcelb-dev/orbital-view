@@ -5,13 +5,15 @@ import type { IssPosition } from '../../../services/orbit.ts'
 import {
   applyIssLook,
   createIssLabelElement,
+  issHtmlElementsData,
   issLayerData,
   issMarkerFromPosition,
   issRingsData,
+  resetIssHtmlDatum,
   resetIssRingDatum,
 } from './issMarker.ts'
 import { disposeIssResources } from './issMesh.ts'
-import { issLook, issModelUrl } from './issModel.ts'
+import { issIdentity, issLook, issModelUrl } from './issModel.ts'
 
 vi.mock('./issMesh.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./issMesh.ts')>()
@@ -32,6 +34,7 @@ const position: IssPosition = {
 afterEach(() => {
   disposeIssResources()
   resetIssRingDatum()
+  resetIssHtmlDatum()
 })
 
 describe('issMarkerFromPosition', () => {
@@ -72,6 +75,7 @@ describe('createIssLabelElement', () => {
     expect(label.style.pointerEvents).toBe('none')
     expect(label.style.userSelect).toBe('none')
     expect(label.style.whiteSpace).toBe('nowrap')
+    expect(label.querySelector('.object-tooltip')).toBeNull()
   })
 })
 
@@ -152,6 +156,36 @@ describe('issRingsData', () => {
 
   it('returns an empty rings array when there is no ISS position', () => {
     expect(issRingsData(null)).toEqual([])
+  })
+})
+
+describe('issHtmlElementsData', () => {
+  const marker = issMarkerFromPosition(position)
+
+  it('reuses one HTML datum so 1s ISS updates do not remount the label node', () => {
+    const first = issHtmlElementsData(marker)
+    const moved = issMarkerFromPosition({ ...position, lat: 13.1, lng: 41.4 })
+    const second = issHtmlElementsData(moved)
+
+    expect(moved).not.toBe(marker)
+    expect(second[0]).toBe(first[0])
+    expect(second[0]).toEqual({ lat: 13.1, lng: 41.4, alt: moved.alt })
+  })
+
+  it('returns an empty HTML array when there is no ISS position', () => {
+    expect(issHtmlElementsData(null)).toEqual([])
+  })
+})
+
+describe('issIdentity', () => {
+  it('keeps a short ISS label and the station full name for tooltips', () => {
+    expect(issIdentity).toEqual({
+      label: 'ISS',
+      name: 'ISS (ZARYA)',
+      fullName: 'International Space Station',
+      noradId: 25544,
+    })
+    expect(issLook.labelText).toBe(issIdentity.label)
   })
 })
 

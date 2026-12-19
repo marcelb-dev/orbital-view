@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { issIdentity } from '../Objects/Iss/issModel.ts'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IssGpData } from '../../services/celestrak.ts'
@@ -51,7 +52,7 @@ describe('MissionView', () => {
     expect(screen.queryByText('Ground systems')).toBeNull()
     expect(screen.getByRole('heading', { name: 'Orbital View' })).toBeTruthy()
     expect(screen.getByText('Real-time 3D satellite tracker')).toBeTruthy()
-    expect(screen.getByText('ISS (ZARYA) · NORAD 25544')).toBeTruthy()
+    expect(document.querySelector('.shell__target')?.textContent).toBe('ISS (ZARYA) · NORAD 25544')
     expect(screen.getByLabelText('Live ISS')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Catalog sync/ }).getAttribute('aria-expanded')).toBe(
       'false',
@@ -102,6 +103,23 @@ describe('MissionView', () => {
     expect(screen.getByRole('alert').textContent).toBe('Catalog sync failed')
     expect(screen.queryByRole('heading', { name: 'Mission status' })).toBeNull()
     expect(screen.getByLabelText('Live ISS').textContent).toContain('Waiting for the element set.')
+  })
+
+  it('reveals the ISS full name when the HUD object name is hovered or focused', () => {
+    render(<Shell loadGp={async () => iss} />)
+
+    const name = screen.getByText(issIdentity.label)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.mouseEnter(name)
+    expect(screen.getByRole('tooltip').textContent).toBe('International Space Station')
+    fireEvent.mouseLeave(name)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+
+    fireEvent.focus(name)
+    expect(screen.getByRole('tooltip').textContent).toBe(issIdentity.fullName)
+    fireEvent.blur(name)
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('shows Valid on the catalog sync badge for a recent orbital snapshot', async () => {
