@@ -15,6 +15,13 @@ vi.mock('globe.gl', () => {
         if (prop === 'pointOfView') return pointOfView
         if (prop === '_destructor') return vi.fn()
         if (prop === 'width' || prop === 'height') return vi.fn()
+        if (prop === 'scene') {
+          return () => ({
+            add: vi.fn(),
+            remove: vi.fn(),
+          })
+        }
+        if (prop === 'getCoords') return () => ({ x: 0, y: 0, z: 0 })
         return () => proxy
       },
     })

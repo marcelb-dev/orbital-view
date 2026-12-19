@@ -72,6 +72,14 @@ export function propagateIssPosition(gp: IssGpData, at: Date): IssPosition {
   return look(satrecFrom(gp), at)
 }
 
+/**
+ * Geodetic sample at `at`, with longitude in the Earth frame of `frameAt`.
+ * Freezing GMST to the live instant keeps later samples on the instantaneous orbit ring.
+ */
+export function sampleIssGeodetic(gp: IssGpData, at: Date, frameAt: Date = at): TrackPoint {
+  return geodeticAt(satrecFrom(gp), at, gstime(frameAt))
+}
+
 export function computeOrbitTrack(
   gp: IssGpData,
   start: Date,

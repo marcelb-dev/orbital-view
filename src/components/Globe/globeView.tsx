@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
+import type { Group } from 'three'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
+import { computeTrajectoryArrowPose } from '../../services/trajectoryArrow.ts'
 import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
+import {
+  createTrajectoryArrow,
+  disposeTrajectoryArrow,
+  hideTrajectoryArrow,
+  updateTrajectoryArrow,
+} from '../Objects/Iss/trajectoryArrowMesh.ts'
 import {
   FOLLOW_MS,
   LOCK_ON_MS,
@@ -56,6 +64,7 @@ export function GlobeView({
   const { position, marker, track } = useGlobeViewModel(gp)
   const hostRef = useRef<HTMLDivElement>(null)
   const globeRef = useRef<GlobeInstance | null>(null)
+  const arrowRef = useRef<Group | null>(null)
   const aimed = useRef(false)
   const lockedRef = useRef(false)
   const interactingRef = useRef(false)
@@ -77,6 +86,9 @@ export function GlobeView({
     if (!host) return
     const globe = mountGlobe(host)
     globeRef.current = globe
+    const arrow = createTrajectoryArrow()
+    globe.scene().add(arrow)
+    arrowRef.current = arrow
     const fit = () => {
       globe.width(host.clientWidth)
       globe.height(host.clientHeight)
@@ -86,6 +98,9 @@ export function GlobeView({
     observer.observe(host)
     return () => {
       observer.disconnect()
+      globe.scene().remove(arrow)
+      disposeTrajectoryArrow(arrow)
+      arrowRef.current = null
       globe._destructor()
       disposeIssResources()
       globeRef.current = null
@@ -96,6 +111,7 @@ export function GlobeView({
   useEffect(() => {
     const globe = globeRef.current
     if (!globe) return
+    const arrow = arrowRef.current
     if (!position || !marker) {
       const empty = issLayerData(null)
       globe
@@ -103,6 +119,7 @@ export function GlobeView({
         .ringsData(empty.rings)
         .htmlElementsData(empty.htmlElements)
         .pathsData([])
+      if (arrow) hideTrajectoryArrow(arrow)
       return
     }
     const layers = issLayerData(marker)
@@ -111,6 +128,11 @@ export function GlobeView({
       .ringsData(layers.rings)
       .htmlElementsData(layers.htmlElements)
       .pathsData(pathData(track))
+    if (arrow && gp) {
+      updateTrajectoryArrow(globe, arrow, computeTrajectoryArrowPose(gp, new Date(position.timestampIso)))
+    } else if (arrow) {
+      hideTrajectoryArrow(arrow)
+    }
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true
@@ -119,7 +141,7 @@ export function GlobeView({
     if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
     }
-  }, [position, marker, track])
+  }, [position, marker, track, gp])
 
   function unlockTracking() {
     lockedRef.current = false
