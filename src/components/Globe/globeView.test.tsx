@@ -6,6 +6,7 @@ import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
+const ringsData = vi.fn()
 
 vi.mock('globe.gl', () => {
   function createGlobe() {
@@ -13,6 +14,12 @@ vi.mock('globe.gl', () => {
     const proxy: typeof globe = new Proxy(globe, {
       get(_target, prop) {
         if (prop === 'pointOfView') return pointOfView
+        if (prop === 'ringsData') {
+          return (data: unknown) => {
+            ringsData(data)
+            return proxy
+          }
+        }
         if (prop === '_destructor') return vi.fn()
         if (prop === 'width' || prop === 'height') return vi.fn()
         return () => proxy
@@ -68,8 +75,17 @@ function globeStage() {
   return stage
 }
 
+function setPageVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => state,
+  })
+}
+
 beforeEach(() => {
   pointOfView.mockReset()
+  ringsData.mockReset()
+  setPageVisibility('visible')
   globeState.position = null
   globeState.marker = null
   globeState.track = []
@@ -241,5 +257,28 @@ describe('GlobeView lock-on', () => {
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
     expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+  })
+})
+
+describe('GlobeView ISS ring visibility', () => {
+  it('clears rings while the tab is hidden and restores the live ISS ring when visible', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+
+    expect(ringsData).toHaveBeenCalledWith([{ lat: 12.5, lng: 40, alt: 420 / 6371 }])
+
+    ringsData.mockClear()
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    expect(ringsData).toHaveBeenCalledWith([])
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    expect(ringsData).toHaveBeenLastCalledWith([])
+
+    ringsData.mockClear()
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+    expect(ringsData).toHaveBeenCalledWith([{ lat: 13.1, lng: 41.4, alt: 420 / 6371 }])
   })
 })

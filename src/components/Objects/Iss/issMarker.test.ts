@@ -2,9 +2,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeInstance } from 'globe.gl'
 import type { IssPosition } from '../../../services/orbit.ts'
-import { applyIssLook, createIssLabelElement, issLayerData, issMarkerFromPosition } from './issMarker.ts'
+import {
+  applyIssLook,
+  createIssLabelElement,
+  issLayerData,
+  issMarkerFromPosition,
+  issRingsForPage,
+} from './issMarker.ts'
 import { disposeIssResources } from './issMesh.ts'
-import { issLook, issModelUrl } from './issModel.ts'
+import { issLook, issModelUrl, issRingFade } from './issModel.ts'
 
 vi.mock('./issMesh.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./issMesh.ts')>()
@@ -82,6 +88,14 @@ describe('applyIssLook', () => {
 
     applyIssLook(globe)
 
+    expect(calls.ringPropagationSpeed).toEqual([issLook.ringPropagationSpeed])
+    expect(calls.ringRepeatPeriod).toEqual([issLook.ringRepeatPeriod])
+    expect(calls.ringMaxRadius).toEqual([issLook.ringMaxRadius])
+    expect(typeof calls.ringColor?.[0]).toBe('function')
+    const ringColor = calls.ringColor?.[0] as () => (t: number) => string
+    expect(ringColor()(0)).toBe(issRingFade(0))
+    expect(ringColor()(1)).toBe(issRingFade(1))
+
     expect(calls.htmlLat).toEqual(['lat'])
     expect(calls.htmlLng).toEqual(['lng'])
     expect(calls.htmlAltitude).toEqual(['alt'])
@@ -103,17 +117,46 @@ describe('applyIssLook', () => {
   })
 })
 
+describe('issRingsForPage', () => {
+  const marker = issMarkerFromPosition(position)
+
+  it('returns the single live ISS ring while the tab is visible', () => {
+    expect(issRingsForPage(marker, 'visible')).toEqual([marker])
+  })
+
+  it('returns an empty rings array while the tab is hidden', () => {
+    expect(issRingsForPage(marker, 'hidden')).toEqual([])
+    expect(issRingsForPage(marker, 'prerender')).toEqual([])
+  })
+
+  it('returns an empty rings array when there is no ISS position', () => {
+    expect(issRingsForPage(null, 'visible')).toEqual([])
+    expect(issRingsForPage(null, 'hidden')).toEqual([])
+  })
+})
+
 describe('issLook', () => {
   it('keeps the live ISS ring and label styling', () => {
     expect(issLook).toEqual({
       placeholderColor: '#fff4cc',
       ringColor: '#e6b15a',
-      ringMaxRadius: 4,
-      ringPropagationSpeed: 1.2,
-      ringRepeatPeriod: 900,
+      ringMaxRadius: 3,
+      ringPropagationSpeed: 0.5,
+      ringRepeatPeriod: 7000,
+      ringPeakOpacity: 0.45,
       labelText: 'ISS',
       labelColor: '#fff4cc',
     })
+  })
+
+  it('uses a calmer pulse that finishes before the next ring starts', () => {
+    expect(issLook.ringPropagationSpeed).toBeLessThan(1.2)
+    expect(issLook.ringRepeatPeriod).toBeGreaterThan(900)
+    const pulseMs = (issLook.ringMaxRadius / issLook.ringPropagationSpeed) * 1000
+    expect(issLook.ringRepeatPeriod).toBeGreaterThanOrEqual(pulseMs)
+    expect(issLook.ringPeakOpacity).toBeLessThan(1)
+    expect(issRingFade(0)).toBe('rgba(230, 177, 90, 0.450)')
+    expect(issRingFade(1)).toBe('rgba(230, 177, 90, 0.000)')
   })
 
   it('loads the ISS model from the Vite base path', () => {
