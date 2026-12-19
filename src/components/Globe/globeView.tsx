@@ -1,9 +1,18 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
-import type { TrackPoint } from '../../services/orbit.ts'
+import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
 import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
+import {
+  FOLLOW_MS,
+  LOCK_ON_MS,
+  RETURN_MS,
+  draggedPastReturn,
+  followView,
+  lockOnView,
+  type PointerSample,
+} from './cameraLock.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
 import './globeView.css'
 
@@ -41,6 +50,20 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const globeRef = useRef<GlobeInstance | null>(null)
   const aimed = useRef(false)
+  const lockedRef = useRef(false)
+  const interactingRef = useRef(false)
+  const draggedRef = useRef(false)
+  const dragOrigin = useRef<PointerSample | null>(null)
+  const positionRef = useRef<IssPosition | null>(position)
+  const [locked, setLocked] = useState(false)
+
+  useEffect(() => {
+    lockedRef.current = locked
+  }, [locked])
+
+  useEffect(() => {
+    positionRef.current = position
+  }, [position])
 
   useEffect(() => {
     const host = hostRef.current
@@ -84,12 +107,88 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true
+      return
+    }
+    if (lockedRef.current && !interactingRef.current) {
+      globe.pointOfView(followView(position), FOLLOW_MS)
     }
   }, [position, marker, track])
 
+  function unlockTracking() {
+    lockedRef.current = false
+    setLocked(false)
+  }
+
+  function toggleLock() {
+    if (locked) {
+      unlockTracking()
+      return
+    }
+    const globe = globeRef.current
+    if (!globe || !position) return
+    globe.pointOfView(lockOnView(position), LOCK_ON_MS)
+    lockedRef.current = true
+    setLocked(true)
+  }
+
+  function followNow(transitionMs: number) {
+    const globe = globeRef.current
+    const target = positionRef.current
+    if (!globe || !target || !lockedRef.current) return
+    globe.pointOfView(followView(target), transitionMs)
+  }
+
+  function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    interactingRef.current = true
+    draggedRef.current = false
+    dragOrigin.current = { x: event.clientX, y: event.clientY }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const origin = dragOrigin.current
+    if (!origin || draggedRef.current) return
+    if (draggedPastReturn(origin, { x: event.clientX, y: event.clientY })) {
+      draggedRef.current = true
+    }
+  }
+
+  function onStagePointerEnd() {
+    const dragged = draggedRef.current
+    interactingRef.current = false
+    draggedRef.current = false
+    dragOrigin.current = null
+    if (dragged) followNow(RETURN_MS)
+  }
+
+  function onStageWheel() {
+    // End any lock-on/return tween so OrbitControls can keep the user's zoom.
+    if (!lockedRef.current || interactingRef.current) return
+    followNow(FOLLOW_MS)
+  }
+
   return (
     <section className="globe" aria-label="Live ISS">
-      <div ref={hostRef} className="globe__stage" />
+      <div className="globe__viewport">
+        <div
+          ref={hostRef}
+          className="globe__stage"
+          onPointerDown={onStagePointerDown}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={onStagePointerEnd}
+          onPointerCancel={onStagePointerEnd}
+          onWheel={onStageWheel}
+        />
+        <button
+          type="button"
+          className="globe__lock"
+          aria-pressed={locked}
+          disabled={!position}
+          onClick={toggleLock}
+        >
+          {locked ? 'Following ISS' : 'Lock on ISS'}
+        </button>
+      </div>
       <p className="globe__readout">
         {position ? (
           <>
