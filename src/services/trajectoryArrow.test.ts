@@ -4,9 +4,17 @@ import { parseIssGpCsv } from './celestrak.ts'
 import { computeOrbitRing, sampleIssGeodetic } from './orbit.ts'
 import {
   TRAJECTORY_LEAD_MINUTES,
+  TRAJECTORY_PULSE_END_MINUTES,
+  TRAJECTORY_PULSE_FADE_IN,
+  TRAJECTORY_PULSE_FADE_OUT,
+  TRAJECTORY_PULSE_PEAK_OPACITY,
+  TRAJECTORY_PULSE_PERIOD_MS,
+  TRAJECTORY_PULSE_REDUCED_OPACITY,
+  TRAJECTORY_PULSE_START_MINUTES,
   TRAJECTORY_TANGENT_STEP_SECONDS,
   computeTrajectoryArrowPose,
   geodeticToGlobeCartesian,
+  trajectoryPulsePhase,
   vecCross,
   vecDot,
   vecLength,
@@ -36,9 +44,10 @@ function expectOrthonormal(forward: Vec3, up: Vec3, right: Vec3): void {
 }
 
 describe('computeTrajectoryArrowPose', () => {
-  it('places the chevron 1.25–1.5 minutes ahead on the instantaneous orbit ring', () => {
-    expect(TRAJECTORY_LEAD_MINUTES).toBeGreaterThanOrEqual(1.25)
-    expect(TRAJECTORY_LEAD_MINUTES).toBeLessThanOrEqual(1.5)
+  it('places the chevron on the instantaneous orbit ring across the pulse travel', () => {
+    expect(TRAJECTORY_PULSE_START_MINUTES).toBeCloseTo(0.4)
+    expect(TRAJECTORY_PULSE_END_MINUTES).toBeCloseTo(1.5)
+    expect(TRAJECTORY_LEAD_MINUTES).toBeCloseTo(0.95)
 
     const pose = computeTrajectoryArrowPose(gp, epoch)
     const leadAt = new Date(epoch.getTime() + TRAJECTORY_LEAD_MINUTES * 60_000)
@@ -56,18 +65,20 @@ describe('computeTrajectoryArrowPose', () => {
   })
 
   it('sits strictly ahead of the current ISS along the forward SGP4 track', () => {
-    const pose = computeTrajectoryArrowPose(gp, epoch)
+    const pose = computeTrajectoryArrowPose(gp, epoch, TRAJECTORY_PULSE_START_MINUTES)
+    const later = computeTrajectoryArrowPose(gp, epoch, TRAJECTORY_PULSE_END_MINUTES)
     const stepSample = sampleIssGeodetic(gp, new Date(epoch.getTime() + 20_000), epoch)
     const forwardStep = vecSub(
       cartesianFromSample(stepSample.lat, stepSample.lng, stepSample.altitudeKm),
       pose.issPosition,
     )
     const ahead = vecSub(pose.position, pose.issPosition)
+    const farther = vecSub(later.position, pose.issPosition)
 
     expect(vecDot(ahead, forwardStep)).toBeGreaterThan(0)
-    // ~1.4 min of ISS travel is about 10–11 globe units: outside the pulse ring, still paired with the station.
-    expect(vecLength(ahead)).toBeGreaterThan(8)
-    expect(vecLength(ahead)).toBeLessThan(13)
+    expect(vecDot(farther, forwardStep)).toBeGreaterThan(vecDot(ahead, forwardStep))
+    expect(vecLength(farther)).toBeGreaterThan(8)
+    expect(vecLength(farther)).toBeLessThan(13)
   })
 
   it('builds an orthonormal basis whose tangent points forward, not backward', () => {
@@ -135,5 +146,38 @@ describe('computeTrajectoryArrowPose', () => {
 
     const later = computeTrajectoryArrowPose(gp, new Date(crossingAt.getTime() + 1000))
     expect(vecDot(pose.forward, later.forward)).toBeGreaterThan(0.99)
+  })
+})
+
+describe('trajectoryPulsePhase', () => {
+  it('glides forward from 0.4 to 1.5 minutes and fades like the position ping', () => {
+    const start = trajectoryPulsePhase(0)
+    const fadeIn = trajectoryPulsePhase(TRAJECTORY_PULSE_PERIOD_MS * (TRAJECTORY_PULSE_FADE_IN / 2))
+    const hold = trajectoryPulsePhase(TRAJECTORY_PULSE_PERIOD_MS * 0.35)
+    const fadeOut = trajectoryPulsePhase(TRAJECTORY_PULSE_PERIOD_MS * 0.8)
+    const end = trajectoryPulsePhase(TRAJECTORY_PULSE_PERIOD_MS - 1)
+
+    expect(start.progress).toBeGreaterThanOrEqual(0)
+    expect(start.progress).toBeLessThanOrEqual(1)
+    expect(start.leadMinutes).toBeCloseTo(TRAJECTORY_PULSE_START_MINUTES)
+    expect(start.opacity).toBeCloseTo(0)
+    expect(fadeIn.opacity).toBeGreaterThan(0)
+    expect(fadeIn.opacity).toBeLessThan(TRAJECTORY_PULSE_PEAK_OPACITY)
+    expect(hold.opacity).toBeCloseTo(TRAJECTORY_PULSE_PEAK_OPACITY)
+    expect(hold.leadMinutes).toBeGreaterThan(start.leadMinutes)
+    expect(fadeOut.opacity).toBeGreaterThan(0)
+    expect(fadeOut.opacity).toBeLessThan(TRAJECTORY_PULSE_PEAK_OPACITY)
+    expect(end.leadMinutes).toBeGreaterThan(hold.leadMinutes)
+    expect(end.leadMinutes).toBeLessThanOrEqual(TRAJECTORY_PULSE_END_MINUTES)
+    expect(end.opacity).toBeLessThan(0.05)
+    expect(end.opacity).toBeGreaterThanOrEqual(0)
+    expect(1 - TRAJECTORY_PULSE_FADE_OUT).toBeCloseTo(0.55)
+  })
+
+  it('holds a steady mid-travel gold chevron when motion is reduced', () => {
+    const phase = trajectoryPulsePhase(1800, true)
+    expect(phase.progress).toBe(0.5)
+    expect(phase.leadMinutes).toBeCloseTo(TRAJECTORY_LEAD_MINUTES)
+    expect(phase.opacity).toBe(TRAJECTORY_PULSE_REDUCED_OPACITY)
   })
 })

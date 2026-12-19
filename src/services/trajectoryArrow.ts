@@ -5,10 +5,62 @@ import { sampleIssGeodetic } from './orbit.ts'
 export const GLOBE_RADIUS = 100
 export const EARTH_RADIUS_KM = 6371
 
-/** Minutes ahead of the live ISS, just outside the outer pulse ring. */
-export const TRAJECTORY_LEAD_MINUTES = 1.4
+/** Start of the directional pulse, just ahead of the station. */
+export const TRAJECTORY_PULSE_START_MINUTES = 0.4
+/** End of the directional pulse, still close to the ISS. */
+export const TRAJECTORY_PULSE_END_MINUTES = 1.5
+/** Matches the ISS position-ping repeat period. */
+export const TRAJECTORY_PULSE_PERIOD_MS = 2600
+export const TRAJECTORY_PULSE_FADE_IN = 0.15
+export const TRAJECTORY_PULSE_FADE_OUT = 0.45
+export const TRAJECTORY_PULSE_PEAK_OPACITY = 0.9
+export const TRAJECTORY_PULSE_REDUCED_OPACITY = 0.55
+/** Mid-travel lead used by reduced-motion fallback and default pose samples. */
+export const TRAJECTORY_LEAD_MINUTES =
+  (TRAJECTORY_PULSE_START_MINUTES + TRAJECTORY_PULSE_END_MINUTES) / 2
 /** Seconds between the arrow sample and the next SGP4 point used for the tangent. */
 export const TRAJECTORY_TANGENT_STEP_SECONDS = 20
+
+export interface TrajectoryPulsePhase {
+  progress: number
+  leadMinutes: number
+  opacity: number
+}
+
+function clamp01(value: number): number {
+  return Math.min(1, Math.max(0, value))
+}
+
+/** Map elapsed pulse time onto forward travel and ping-like fade in/out. */
+export function trajectoryPulsePhase(elapsedMs: number, reducedMotion = false): TrajectoryPulsePhase {
+  if (reducedMotion) {
+    const progress = 0.5
+    return {
+      progress,
+      leadMinutes:
+        TRAJECTORY_PULSE_START_MINUTES +
+        (TRAJECTORY_PULSE_END_MINUTES - TRAJECTORY_PULSE_START_MINUTES) * progress,
+      opacity: TRAJECTORY_PULSE_REDUCED_OPACITY,
+    }
+  }
+
+  const period = TRAJECTORY_PULSE_PERIOD_MS
+  const wrapped = ((elapsedMs % period) + period) % period
+  const progress = wrapped / period
+  const leadMinutes =
+    TRAJECTORY_PULSE_START_MINUTES +
+    (TRAJECTORY_PULSE_END_MINUTES - TRAJECTORY_PULSE_START_MINUTES) * progress
+
+  let opacity = TRAJECTORY_PULSE_PEAK_OPACITY
+  if (progress < TRAJECTORY_PULSE_FADE_IN) {
+    opacity = TRAJECTORY_PULSE_PEAK_OPACITY * (progress / TRAJECTORY_PULSE_FADE_IN)
+  } else if (progress >= 1 - TRAJECTORY_PULSE_FADE_OUT) {
+    const fade = (progress - (1 - TRAJECTORY_PULSE_FADE_OUT)) / TRAJECTORY_PULSE_FADE_OUT
+    opacity = TRAJECTORY_PULSE_PEAK_OPACITY * (1 - fade)
+  }
+
+  return { progress, leadMinutes, opacity: clamp01(opacity) }
+}
 
 export interface Vec3 {
   x: number

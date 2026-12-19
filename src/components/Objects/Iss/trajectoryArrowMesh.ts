@@ -10,18 +10,19 @@ import {
   type Object3D,
 } from 'three'
 import { EARTH_RADIUS_KM, type TrajectoryArrowPose } from '../../../services/trajectoryArrow.ts'
+import { issLook } from './issModel.ts'
 
 export const trajectoryArrowLook = {
-  color: '#e8fff9',
-  opacity: 0.95,
+  color: issLook.ringColor,
+  opacity: 0.9,
 } as const
 
-/** Open `>` chevron: wide enough for the arms to leave the orbit line. */
+/** Compact open `>` chevron, about half the previous size, in the ping gold. */
 export const TRAJECTORY_CHEVRON = {
-  spreadDeg: 70,
-  armLength: 1.75,
-  stroke: 0.3,
-  radialOffset: 0.12,
+  spreadDeg: 68,
+  armLength: 0.84,
+  stroke: 0.14,
+  radialOffset: 0.08,
 } as const
 
 const ARROW_NAME = 'iss-trajectory-arrow'
@@ -96,7 +97,7 @@ export function createTrajectoryArrow(): Group {
     new MeshBasicMaterial({
       color: trajectoryArrowLook.color,
       transparent: true,
-      opacity: trajectoryArrowLook.opacity,
+      opacity: 0,
       side: DoubleSide,
       depthWrite: false,
     }),
@@ -107,6 +108,16 @@ export function createTrajectoryArrow(): Group {
   group.add(mesh)
   group.visible = false
   return group
+}
+
+export function setTrajectoryArrowOpacity(root: Object3D, opacity: number): void {
+  root.traverse((obj) => {
+    if (!(obj instanceof Mesh)) return
+    const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
+    for (const material of materials) {
+      if (material instanceof MeshBasicMaterial) material.opacity = opacity
+    }
+  })
 }
 
 export function updateTrajectoryArrow(

@@ -5,10 +5,12 @@ import {
   createTrajectoryArrow,
   disposeTrajectoryArrow,
   hideTrajectoryArrow,
+  setTrajectoryArrowOpacity,
   trajectoryArrowLook,
   updateTrajectoryArrow,
 } from './trajectoryArrowMesh.ts'
 import type { TrajectoryArrowPose } from '../../../services/trajectoryArrow.ts'
+import { issLook } from './issModel.ts'
 
 const pose: TrajectoryArrowPose = {
   lat: 12.5,
@@ -56,7 +58,7 @@ function pointInTriangle(
 }
 
 describe('createTrajectoryArrow', () => {
-  it('builds a bright open chevron whose arms leave the orbit line', () => {
+  it('builds a compact gold open chevron whose arms leave the orbit line', () => {
     const arrow = createTrajectoryArrow()
     const mesh = chevronMesh(arrow)
     expect(arrow.name).toBe('iss-trajectory-arrow')
@@ -64,15 +66,19 @@ describe('createTrajectoryArrow', () => {
     const material = mesh.material as MeshBasicMaterial
     expect(material).toBeInstanceOf(MeshBasicMaterial)
     expect(`#${material.color.getHexString()}`).toBe(trajectoryArrowLook.color)
-    expect(trajectoryArrowLook.color).toBe('#e8fff9')
-    expect(material.opacity).toBe(0.95)
+    expect(trajectoryArrowLook.color).toBe(issLook.ringColor)
+    expect(trajectoryArrowLook.color).toBe('#e6b15a')
+    expect(material.opacity).toBe(0)
     expect(material.transparent).toBe(true)
     expect(material.side).toBe(DoubleSide)
     expect(material.depthWrite).toBe(false)
     expect(mesh.position.y).toBe(TRAJECTORY_CHEVRON.radialOffset)
     expect(TRAJECTORY_CHEVRON.spreadDeg).toBeGreaterThanOrEqual(65)
-    expect(TRAJECTORY_CHEVRON.spreadDeg).toBeLessThanOrEqual(75)
-    expect(TRAJECTORY_CHEVRON.stroke).toBeGreaterThanOrEqual(0.25)
+    expect(TRAJECTORY_CHEVRON.spreadDeg).toBeLessThanOrEqual(70)
+    expect(TRAJECTORY_CHEVRON.stroke).toBeGreaterThanOrEqual(0.12)
+    expect(TRAJECTORY_CHEVRON.stroke).toBeLessThanOrEqual(0.15)
+    expect(TRAJECTORY_CHEVRON.armLength / 1.75).toBeGreaterThanOrEqual(0.45)
+    expect(TRAJECTORY_CHEVRON.armLength / 1.75).toBeLessThanOrEqual(0.5)
 
     const positions = mesh.geometry.getAttribute('position')
     let maxZ = -Infinity
@@ -85,10 +91,10 @@ describe('createTrajectoryArrow', () => {
       maxX = Math.max(maxX, positions.getX(index))
       minX = Math.min(minX, positions.getX(index))
     }
-    expect(maxZ).toBeGreaterThan(0.7)
-    expect(minZ).toBeLessThan(-0.7)
-    expect(maxX - minX).toBeGreaterThan(1.2)
-    expect(maxX - minX).toBeLessThan(2.4)
+    expect(maxZ).toBeGreaterThan(0.3)
+    expect(minZ).toBeLessThan(-0.3)
+    expect(maxX - minX).toBeGreaterThan(0.55)
+    expect(maxX - minX).toBeLessThan(1.2)
 
     const interiorX = (maxX + minX) / 2 - 0.15
     let covered = false
@@ -137,5 +143,13 @@ describe('updateTrajectoryArrow', () => {
 
     hideTrajectoryArrow(arrow)
     expect(arrow.visible).toBe(false)
+  })
+
+  it('updates chevron opacity for the directional pulse fade', () => {
+    const arrow = createTrajectoryArrow()
+    setTrajectoryArrowOpacity(arrow, 0.9)
+    const mesh = chevronMesh(arrow)
+    expect((mesh.material as MeshBasicMaterial).opacity).toBe(0.9)
+    disposeTrajectoryArrow(arrow)
   })
 })
