@@ -2,7 +2,7 @@ import type { GlobeInstance } from 'globe.gl'
 import type { Object3D } from 'three'
 import type { IssPosition } from '../../../services/orbit.ts'
 import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
-import { issLook, issRingFade, type IssMarker } from './issModel.ts'
+import { issLook, type IssMarker } from './issModel.ts'
 import './issLabel.css'
 
 const EARTH_RADIUS_KM = 6371
@@ -24,13 +24,29 @@ export function issLayerData(marker: IssMarker | null): {
   return { objects: data, rings: data, htmlElements: data }
 }
 
+/**
+ * three-globe keys rings by object identity (`id = d => d`). A new marker every
+ * second therefore creates a new ring group and immediately emits another pulse.
+ * Reuse one datum so the live ISS can move without restarting the slow ring.
+ */
+const issRingDatum: IssMarker = { lat: 0, lng: 0, alt: 0 }
+
+export function resetIssRingDatum(): void {
+  issRingDatum.lat = 0
+  issRingDatum.lng = 0
+  issRingDatum.alt = 0
+}
+
 /** Hidden tabs must not keep emitting rings; globe.gl queues those pulses until the tab is shown. */
 export function issRingsForPage(
   marker: IssMarker | null,
   visibilityState: DocumentVisibilityState | string,
 ): IssMarker[] {
   if (visibilityState !== 'visible' || !marker) return []
-  return [marker]
+  issRingDatum.lat = marker.lat
+  issRingDatum.lng = marker.lng
+  issRingDatum.alt = marker.alt
+  return [issRingDatum]
 }
 
 export function createIssLabelElement(): HTMLDivElement {
@@ -52,7 +68,7 @@ export function applyIssLook(globe: GlobeInstance): GlobeInstance {
     .ringLat('lat')
     .ringLng('lng')
     .ringAltitude('alt')
-    .ringColor(() => issRingFade)
+    .ringColor(() => issLook.ringColor)
     .ringMaxRadius(issLook.ringMaxRadius)
     .ringPropagationSpeed(issLook.ringPropagationSpeed)
     .ringRepeatPeriod(issLook.ringRepeatPeriod)

@@ -8,9 +8,10 @@ import {
   issLayerData,
   issMarkerFromPosition,
   issRingsForPage,
+  resetIssRingDatum,
 } from './issMarker.ts'
 import { disposeIssResources } from './issMesh.ts'
-import { issLook, issModelUrl, issRingFade } from './issModel.ts'
+import { issLook, issModelUrl } from './issModel.ts'
 
 vi.mock('./issMesh.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./issMesh.ts')>()
@@ -30,6 +31,7 @@ const position: IssPosition = {
 
 afterEach(() => {
   disposeIssResources()
+  resetIssRingDatum()
 })
 
 describe('issMarkerFromPosition', () => {
@@ -92,9 +94,11 @@ describe('applyIssLook', () => {
     expect(calls.ringRepeatPeriod).toEqual([issLook.ringRepeatPeriod])
     expect(calls.ringMaxRadius).toEqual([issLook.ringMaxRadius])
     expect(typeof calls.ringColor?.[0]).toBe('function')
-    const ringColor = calls.ringColor?.[0] as () => (t: number) => string
-    expect(ringColor()(0)).toBe(issRingFade(0))
-    expect(ringColor()(1)).toBe(issRingFade(1))
+    const ringColor = calls.ringColor?.[0] as () => string
+    expect(ringColor()).toBe(issLook.ringColor)
+    expect(calls).not.toHaveProperty('propagationSpeed')
+    expect(calls).not.toHaveProperty('repeatPeriod')
+    expect(calls).not.toHaveProperty('maxRadius')
 
     expect(calls.htmlLat).toEqual(['lat'])
     expect(calls.htmlLng).toEqual(['lng'])
@@ -121,7 +125,19 @@ describe('issRingsForPage', () => {
   const marker = issMarkerFromPosition(position)
 
   it('returns the single live ISS ring while the tab is visible', () => {
-    expect(issRingsForPage(marker, 'visible')).toEqual([marker])
+    expect(issRingsForPage(marker, 'visible')).toEqual([
+      { lat: marker.lat, lng: marker.lng, alt: marker.alt },
+    ])
+  })
+
+  it('reuses one ring datum so 1s ISS updates do not spawn a new three-globe ring', () => {
+    const first = issRingsForPage(marker, 'visible')
+    const moved = issMarkerFromPosition({ ...position, lat: 13.1, lng: 41.4 })
+    const second = issRingsForPage(moved, 'visible')
+
+    expect(moved).not.toBe(marker)
+    expect(second[0]).toBe(first[0])
+    expect(second[0]).toEqual({ lat: 13.1, lng: 41.4, alt: moved.alt })
   })
 
   it('returns an empty rings array while the tab is hidden', () => {
@@ -140,23 +156,20 @@ describe('issLook', () => {
     expect(issLook).toEqual({
       placeholderColor: '#fff4cc',
       ringColor: '#e6b15a',
-      ringMaxRadius: 3,
-      ringPropagationSpeed: 0.5,
-      ringRepeatPeriod: 7000,
-      ringPeakOpacity: 0.45,
+      ringMaxRadius: 4,
+      ringPropagationSpeed: 0.4,
+      ringRepeatPeriod: 11000,
       labelText: 'ISS',
       labelColor: '#fff4cc',
     })
   })
 
-  it('uses a calmer pulse that finishes before the next ring starts', () => {
-    expect(issLook.ringPropagationSpeed).toBeLessThan(1.2)
+  it('expands about three times slower than the original pulse and keeps a bright gold ring', () => {
+    expect(issLook.ringColor).toBe('#e6b15a')
+    expect(issLook.ringPropagationSpeed).toBeLessThanOrEqual(1.2 / 2)
     expect(issLook.ringRepeatPeriod).toBeGreaterThan(900)
     const pulseMs = (issLook.ringMaxRadius / issLook.ringPropagationSpeed) * 1000
     expect(issLook.ringRepeatPeriod).toBeGreaterThanOrEqual(pulseMs)
-    expect(issLook.ringPeakOpacity).toBeLessThan(1)
-    expect(issRingFade(0)).toBe('rgba(230, 177, 90, 0.450)')
-    expect(issRingFade(1)).toBe('rgba(230, 177, 90, 0.000)')
   })
 
   it('loads the ISS model from the Vite base path', () => {
