@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
-import { applyIssLook, issLayerData, issRingsForPage } from '../Objects/Iss/issMarker.ts'
+import { applyIssLook, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import {
   FOLLOW_MS,
@@ -63,7 +63,6 @@ export function GlobeView({
   const dragOrigin = useRef<PointerSample | null>(null)
   const positionRef = useRef<IssPosition | null>(position)
   const [locked, setLocked] = useState(false)
-  const [pageVisibility, setPageVisibility] = useState(() => document.visibilityState)
 
   useEffect(() => {
     lockedRef.current = locked
@@ -72,14 +71,6 @@ export function GlobeView({
   useEffect(() => {
     positionRef.current = position
   }, [position])
-
-  useEffect(() => {
-    const syncVisibility = () => {
-      setPageVisibility(document.visibilityState)
-    }
-    document.addEventListener('visibilitychange', syncVisibility)
-    return () => document.removeEventListener('visibilitychange', syncVisibility)
-  }, [])
 
   useEffect(() => {
     const host = hostRef.current
@@ -109,7 +100,7 @@ export function GlobeView({
       const empty = issLayerData(null)
       globe
         .customLayerData(empty.objects)
-        .ringsData(issRingsForPage(null, pageVisibility))
+        .ringsData(issRingsData(null))
         .htmlElementsData(empty.htmlElements)
         .pathsData([])
       return
@@ -117,7 +108,7 @@ export function GlobeView({
     const layers = issLayerData(marker)
     globe
       .customLayerData(layers.objects)
-      .ringsData(issRingsForPage(marker, pageVisibility))
+      .ringsData(issRingsData(marker))
       .htmlElementsData(layers.htmlElements)
       .pathsData(pathData(track))
     if (!aimed.current) {
@@ -128,7 +119,7 @@ export function GlobeView({
     if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
     }
-  }, [position, marker, track, pageVisibility])
+  }, [position, marker, track])
 
   function unlockTracking() {
     lockedRef.current = false

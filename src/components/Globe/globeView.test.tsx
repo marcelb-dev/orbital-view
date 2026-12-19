@@ -263,25 +263,25 @@ describe('GlobeView lock-on', () => {
 })
 
 describe('GlobeView ISS ring visibility', () => {
-  it('clears rings while the tab is hidden and restores the live ISS ring when visible', () => {
+  it('does not clear or remount the ISS ring when the tab is hidden and shown again', () => {
     setStation(12.5, 40)
-    const { rerender } = render(<GlobeView gp={null} />)
-
-    expect(ringsData).toHaveBeenCalledWith([{ lat: 12.5, lng: 40, alt: 420 / 6371 }])
+    render(<GlobeView gp={null} />)
+    const firstRing = ringsData.mock.calls.at(-1)?.[0]?.[0]
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
 
     ringsData.mockClear()
     setPageVisibility('hidden')
     fireEvent(document, new Event('visibilitychange'))
-    expect(ringsData).toHaveBeenCalledWith([])
-
-    setStation(13.1, 41.4)
-    rerender(<GlobeView gp={null} />)
-    expect(ringsData).toHaveBeenLastCalledWith([])
-
-    ringsData.mockClear()
     setPageVisibility('visible')
     fireEvent(document, new Event('visibilitychange'))
-    expect(ringsData).toHaveBeenCalledWith([{ lat: 13.1, lng: 41.4, alt: 420 / 6371 }])
+    setPageVisibility('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    setPageVisibility('visible')
+    fireEvent(document, new Event('visibilitychange'))
+
+    expect(ringsData).not.toHaveBeenCalledWith([])
+    expect(ringsData).not.toHaveBeenCalled()
+    expect(firstRing).toEqual({ lat: 12.5, lng: 40, alt: 420 / 6371 })
   })
 
   it('keeps the same ring datum when the live ISS position updates', () => {

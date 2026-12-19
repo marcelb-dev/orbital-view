@@ -37,12 +37,13 @@ export function resetIssRingDatum(): void {
   issRingDatum.alt = 0
 }
 
-/** Hidden tabs must not keep emitting rings; globe.gl queues those pulses until the tab is shown. */
-export function issRingsForPage(
-  marker: IssMarker | null,
-  visibilityState: DocumentVisibilityState | string,
-): IssMarker[] {
-  if (visibilityState !== 'visible' || !marker) return []
+/**
+ * Keep the live ISS ring mounted across tab switches. three-globe delays ring
+ * removal by 30s and does not cancel in-flight tweens, so ringsData([]) plus a
+ * later restore creates a second expanding pulse on top of the first.
+ */
+export function issRingsData(marker: IssMarker | null): IssMarker[] {
+  if (!marker) return []
   issRingDatum.lat = marker.lat
   issRingDatum.lng = marker.lng
   issRingDatum.alt = marker.alt
