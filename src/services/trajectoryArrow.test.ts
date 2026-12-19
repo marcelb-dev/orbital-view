@@ -36,20 +36,23 @@ function expectOrthonormal(forward: Vec3, up: Vec3, right: Vec3): void {
 }
 
 describe('computeTrajectoryArrowPose', () => {
-  it('places the chevron 2.5–3.5 minutes ahead on the instantaneous orbit ring', () => {
-    expect(TRAJECTORY_LEAD_MINUTES).toBeGreaterThanOrEqual(2.5)
-    expect(TRAJECTORY_LEAD_MINUTES).toBeLessThanOrEqual(3.5)
+  it('places the chevron 1.25–1.5 minutes ahead on the instantaneous orbit ring', () => {
+    expect(TRAJECTORY_LEAD_MINUTES).toBeGreaterThanOrEqual(1.25)
+    expect(TRAJECTORY_LEAD_MINUTES).toBeLessThanOrEqual(1.5)
 
     const pose = computeTrajectoryArrowPose(gp, epoch)
+    const leadAt = new Date(epoch.getTime() + TRAJECTORY_LEAD_MINUTES * 60_000)
+    const lead = sampleIssGeodetic(gp, leadAt, epoch)
     const ring = computeOrbitRing(gp, epoch)
-    const lead = ring[TRAJECTORY_LEAD_MINUTES]
-    if (!lead) throw new Error('missing ring sample at the lead minute')
+    const nearby = ring[1]
+    if (!nearby) throw new Error('missing one-minute ring sample')
 
     expect(pose.lat).toBeCloseTo(lead.lat, 8)
     expect(pose.lng).toBeCloseTo(lead.lng, 8)
     expect(pose.altitudeKm).toBeCloseTo(lead.altitudeKm, 8)
     expect(pose.altitudeKm).toBeGreaterThan(380)
     expect(pose.altitudeKm).toBeLessThan(460)
+    expect(Math.abs(pose.lat - nearby.lat)).toBeLessThan(5)
   })
 
   it('sits strictly ahead of the current ISS along the forward SGP4 track', () => {
@@ -62,7 +65,9 @@ describe('computeTrajectoryArrowPose', () => {
     const ahead = vecSub(pose.position, pose.issPosition)
 
     expect(vecDot(ahead, forwardStep)).toBeGreaterThan(0)
-    expect(vecLength(ahead)).toBeGreaterThan(12)
+    // ~1.4 min of ISS travel is about 10–11 globe units: outside the pulse ring, still paired with the station.
+    expect(vecLength(ahead)).toBeGreaterThan(8)
+    expect(vecLength(ahead)).toBeLessThan(13)
   })
 
   it('builds an orthonormal basis whose tangent points forward, not backward', () => {

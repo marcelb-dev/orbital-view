@@ -13,16 +13,25 @@ import { EARTH_RADIUS_KM, type TrajectoryArrowPose } from '../../../services/tra
 
 export const trajectoryArrowLook = {
   color: '#d8fff6',
-  opacity: 0.8,
+  opacity: 0.58,
+} as const
+
+/** Previous chevron length was 3.5 globe units; this is ~55% of that, with thinner wings. */
+export const TRAJECTORY_CHEVRON = {
+  tipX: 1.18,
+  rearX: -0.74,
+  halfWidth: 0.38,
+  notchX: -0.18,
 } as const
 
 const ARROW_NAME = 'iss-trajectory-arrow'
 
 function createChevronGeometry(): BufferGeometry {
   const geometry = new BufferGeometry()
+  const { tipX, rearX, halfWidth, notchX } = TRAJECTORY_CHEVRON
   // Flat chevron in the local tangent plane: +X forward, +Y radial up.
   const vertices = new Float32Array([
-    2.15, 0, 0, -1.35, 0, 0.78, -0.32, 0, 0, 2.15, 0, 0, -0.32, 0, 0, -1.35, 0, -0.78,
+    tipX, 0, 0, rearX, 0, halfWidth, notchX, 0, 0, tipX, 0, 0, notchX, 0, 0, rearX, 0, -halfWidth,
   ])
   geometry.setAttribute('position', new BufferAttribute(vertices, 3))
   geometry.computeVertexNormals()

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DoubleSide, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three'
 import {
+  TRAJECTORY_CHEVRON,
   createTrajectoryArrow,
   disposeTrajectoryArrow,
   hideTrajectoryArrow,
@@ -32,9 +33,17 @@ describe('createTrajectoryArrow', () => {
     expect(material).toBeInstanceOf(MeshBasicMaterial)
     expect(`#${material.color.getHexString()}`).toBe(trajectoryArrowLook.color)
     expect(material.opacity).toBe(trajectoryArrowLook.opacity)
+    expect(trajectoryArrowLook.opacity).toBeGreaterThanOrEqual(0.55)
+    expect(trajectoryArrowLook.opacity).toBeLessThanOrEqual(0.6)
     expect(material.transparent).toBe(true)
     expect(material.side).toBe(DoubleSide)
     expect(material.depthWrite).toBe(false)
+
+    const length = TRAJECTORY_CHEVRON.tipX - TRAJECTORY_CHEVRON.rearX
+    const previousLength = 3.5
+    expect(length / previousLength).toBeGreaterThanOrEqual(0.5)
+    expect(length / previousLength).toBeLessThanOrEqual(0.6)
+    expect(TRAJECTORY_CHEVRON.halfWidth).toBeLessThan(0.5)
     disposeTrajectoryArrow(arrow)
   })
 })

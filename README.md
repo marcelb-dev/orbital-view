@@ -39,7 +39,7 @@ Freshness comes from `EPOCH`, the UTC time the element set was generated, not fr
 
 A GP row is a mean orbit at `EPOCH`, not a position. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, and the mean-motion derivatives are the SGP4 inputs. `src/services/orbit.ts` turns the parsed record into a satellite.js `SatRec` with `json2satrec`. `propagate` returns Earth-centered inertial position and velocity. `gstime` and `eciToGeodetic` convert that to latitude, longitude, and altitude, and speed is the magnitude of the velocity. The page samples this once a second from the cached file, so it never calls CelesTrak for a position.
 
-One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples that period in the Earth frame at the current time, so the path is a closed 3D ring through the live station. `three-globe` unwraps ±180° before it interpolates, so the ring stays one continuous path. A small chevron sits about three minutes ahead on that ring; its place and heading come from later SGP4 samples in 3D, so the travel direction stays readable through dateline crossings.
+One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples that period in the Earth frame at the current time, so the path is a closed 3D ring through the live station. `three-globe` unwraps ±180° before it interpolates, so the ring stays one continuous path. A small chevron sits about a minute and a half ahead on that ring; its place and heading come from later SGP4 samples in 3D, so the travel direction stays readable through dateline crossings.
 
 ## Globe
 

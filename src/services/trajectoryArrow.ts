@@ -5,8 +5,8 @@ import { sampleIssGeodetic } from './orbit.ts'
 export const GLOBE_RADIUS = 100
 export const EARTH_RADIUS_KM = 6371
 
-/** Minutes ahead of the live ISS, far enough to clear the 3D model and pulse rings. */
-export const TRAJECTORY_LEAD_MINUTES = 3
+/** Minutes ahead of the live ISS, just outside the outer pulse ring. */
+export const TRAJECTORY_LEAD_MINUTES = 1.4
 /** Seconds between the arrow sample and the next SGP4 point used for the tangent. */
 export const TRAJECTORY_TANGENT_STEP_SECONDS = 20
 
