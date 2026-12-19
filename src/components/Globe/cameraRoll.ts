@@ -7,6 +7,20 @@ const _expectedUp = new Vector3()
 const _expectedRight = new Vector3()
 const _cameraUp = new Vector3()
 
+interface RotateStart {
+  x: number
+  y: number
+  set(x: number, y: number): void
+}
+
+interface RollAwareControls {
+  update: (deltaTime?: number | null) => boolean
+  _rotateStart?: RotateStart
+  _pointers?: { length: number }
+  _handleMouseMoveRotate?: (event: { clientX: number; clientY: number }) => void
+  _handleTouchMoveRotate?: (event: { pageX: number; pageY: number }) => void
+}
+
 export function isGlobeCamera(camera: unknown): camera is Camera {
   if (!camera || typeof camera !== 'object') return false
   const candidate = camera as Camera
@@ -45,6 +59,74 @@ export function measureCameraRoll(camera: Camera): number {
   return Math.atan2(_cameraUp.dot(_expectedRight), _cameraUp.dot(_expectedUp))
 }
 
+/**
+ * OrbitControls reads drag deltas in north-up screen axes. After the camera
+ * rolls, rotate that delta back into the unrolled frame so a leftward swipe
+ * still orbits as a leftward swipe on screen.
+ */
+export function rolledDragDelta(
+  dx: number,
+  dy: number,
+  roll: number,
+): { x: number; y: number } {
+  if (roll === 0) return { x: dx, y: dy }
+  const cos = Math.cos(roll)
+  const sin = Math.sin(roll)
+  return {
+    x: dx * cos + dy * sin,
+    y: -dx * sin + dy * cos,
+  }
+}
+
+function bindRolledRotate(
+  controls: RollAwareControls,
+  readRoll: () => number,
+): () => void {
+  const rotateStart = controls._rotateStart
+  const originalMouseRotate = controls._handleMouseMoveRotate
+  const originalTouchRotate = controls._handleTouchMoveRotate
+  if (!rotateStart) return () => {}
+
+  if (typeof originalMouseRotate === 'function') {
+    controls._handleMouseMoveRotate = (event) => {
+      const startX = rotateStart.x
+      const startY = rotateStart.y
+      const mapped = rolledDragDelta(event.clientX - startX, event.clientY - startY, readRoll())
+      originalMouseRotate.call(controls, {
+        clientX: startX + mapped.x,
+        clientY: startY + mapped.y,
+      })
+      rotateStart.set(event.clientX, event.clientY)
+    }
+  }
+
+  if (typeof originalTouchRotate === 'function') {
+    controls._handleTouchMoveRotate = (event) => {
+      if ((controls._pointers?.length ?? 1) !== 1) {
+        originalTouchRotate.call(controls, event)
+        return
+      }
+      const startX = rotateStart.x
+      const startY = rotateStart.y
+      const mapped = rolledDragDelta(event.pageX - startX, event.pageY - startY, readRoll())
+      originalTouchRotate.call(controls, {
+        pageX: startX + mapped.x,
+        pageY: startY + mapped.y,
+      })
+      rotateStart.set(event.pageX, event.pageY)
+    }
+  }
+
+  return () => {
+    if (typeof originalMouseRotate === 'function') {
+      controls._handleMouseMoveRotate = originalMouseRotate
+    }
+    if (typeof originalTouchRotate === 'function') {
+      controls._handleTouchMoveRotate = originalTouchRotate
+    }
+  }
+}
+
 export function bindCameraRoll(globe: GlobeInstance, readRoll: () => number): () => void {
   const camera = globe.camera()
   const controls = globe.controls()
@@ -59,9 +141,11 @@ export function bindCameraRoll(globe: GlobeInstance, readRoll: () => number): ()
     return changed
   }) as typeof controls.update
 
+  const unbindRotate = bindRolledRotate(controls as RollAwareControls, readRoll)
   applyCameraRoll(camera, readRoll())
 
   return () => {
+    unbindRotate()
     controls.update = originalUpdate
   }
 }
