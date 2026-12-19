@@ -20,30 +20,72 @@
   display: block;
 }
 
-.globe__lock {
+.globe__controls {
   position: absolute;
   top: 16px;
   right: 16px;
   z-index: 2;
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.globe__camera-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.globe__lock,
+.globe__recenter,
+.globe__refresh {
   margin: 0;
-  padding: 7px 12px;
   border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, #060a10 72%, transparent);
   color: var(--text);
   font: inherit;
-  font-size: 13px;
   letter-spacing: 0.02em;
   cursor: pointer;
   pointer-events: auto;
   backdrop-filter: blur(10px);
 }
 
-.globe__lock:hover:not(:disabled) {
+.globe__lock,
+.globe__recenter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.globe__refresh {
+  display: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.globe__control-icon {
+  display: block;
+  flex: none;
+}
+
+.globe__lock:hover:not(:disabled),
+.globe__recenter:hover:not(:disabled),
+.globe__refresh:hover {
   border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
 }
 
-.globe__lock:focus-visible {
+.globe__lock:focus-visible,
+.globe__recenter:focus-visible,
+.globe__refresh:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 2px;
 }
@@ -54,7 +96,8 @@
   color: var(--cyan);
 }
 
-.globe__lock:disabled {
+.globe__lock:disabled,
+.globe__recenter:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -131,12 +174,30 @@
   line-height: 1.45;
 }
 
+@media (max-width: 640px), (pointer: coarse) {
+  .globe__refresh {
+    display: inline-flex;
+  }
+}
+
 @media (max-width: 640px) {
-  .globe__lock {
+  .globe__controls {
     top: 12px;
     right: 12px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .globe__lock,
+  .globe__recenter {
     padding: 6px 10px;
     font-size: 12px;
+  }
+
+  .globe__refresh {
+    width: 30px;
+    height: 30px;
   }
 
   .globe__hud {
