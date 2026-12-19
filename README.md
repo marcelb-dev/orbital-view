@@ -1,10 +1,21 @@
 # orbital-view
 
+[![Deploy to GitHub Pages](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml)
+[![Update GP data](https://github.com/marcelb-dev/orbital-view/actions/workflows/update-gp-data.yml/badge.svg)](https://github.com/marcelb-dev/orbital-view/actions/workflows/update-gp-data.yml)
+
 Real-time 3D satellite tracker for the International Space Station.
 
 **[Live demo](https://marcelb-dev.github.io/orbital-view/)**
 
+![Orbital View — live 3D ISS tracker](public/og-preview.png)
+
 The client is React and TypeScript. It caches the ISS general-perturbations (GP) element set, propagates that set with SGP4, and draws the station on a 3D Earth that fills the browser viewport, with a floating HUD for the title, lock-on control, live telemetry, and catalog sync.
+
+## Highlights
+
+- **Zero-cost data pipeline.** GitHub Actions syncs CelesTrak GP elements on a six-hour schedule, validates the CSV, and deploys the static site to GitHub Pages.
+- **Real-time 3D orbital view.** Three.js, three-globe, and satellite.js SGP4 propagate the live ISS state and draw it on a WebGL globe.
+- **Tested TypeScript + React.** Strict TypeScript, a Vitest unit suite, ESLint, CI checks on pull requests, and a graceful WebGL fallback.
 
 ## CelesTrak
 
@@ -32,7 +43,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Globe
 
-`src/components/Globe/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag.
+`src/components/Globe/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
 
 ## Commands
 
@@ -47,3 +58,11 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 ## Layout
 
 `App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.
+
+## Credits
+
+3D ISS model attribution is in [`public/models/ATTRIBUTION.md`](public/models/ATTRIBUTION.md). Orbital elements come from [CelesTrak](https://celestrak.org/). Earth imagery is NASA Blue Marble.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
