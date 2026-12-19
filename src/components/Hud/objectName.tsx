@@ -1,15 +1,38 @@
-import { useEffect, useId, useState } from 'react'
-import { isGlobeDismissTarget } from './objectNameTooltip.ts'
+import { useEffect, useId, useRef, useState } from 'react'
+import { keepTooltipOnScreen } from './objectNameTooltip.ts'
 import './objectNameTooltip.css'
+
+function HudTooltip({ id, fullName }: { id: string; fullName: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (ref.current) keepTooltipOnScreen(ref.current)
+  }, [])
+
+  return (
+    <span
+      ref={ref}
+      id={id}
+      className="object-tooltip"
+      role="tooltip"
+      style={{ pointerEvents: 'none' }}
+    >
+      {fullName}
+    </span>
+  )
+}
 
 export function ObjectName({ label, fullName }: { label: string; fullName: string }) {
   const tooltipId = useId()
+  const rootRef = useRef<HTMLSpanElement>(null)
+  const tapPinned = useRef(false)
   const [open, setOpen] = useState(false)
 
   useEffect(() => {
     if (!open) return
 
     function hide() {
+      tapPinned.current = false
       setOpen(false)
     }
 
@@ -18,7 +41,10 @@ export function ObjectName({ label, fullName }: { label: string; fullName: strin
     }
 
     function onPointerDown(event: PointerEvent) {
-      if (isGlobeDismissTarget(event.target)) hide()
+      const root = rootRef.current
+      const target = event.target
+      if (root && target instanceof Node && root.contains(target)) return
+      hide()
     }
 
     window.addEventListener('keydown', onKeyDown)
@@ -31,24 +57,33 @@ export function ObjectName({ label, fullName }: { label: string; fullName: strin
 
   return (
     <span
+      ref={rootRef}
       className="object-name"
       tabIndex={0}
       aria-describedby={open ? tooltipId : undefined}
       onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseLeave={() => {
+        if (!tapPinned.current) setOpen(false)
+      }}
       onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
+      onBlur={() => {
+        if (!tapPinned.current) setOpen(false)
+      }}
+      onPointerUp={(event) => {
+        if (event.pointerType === 'mouse') return
+        event.preventDefault()
+        if (tapPinned.current && open) {
+          tapPinned.current = false
+          setOpen(false)
+          return
+        }
+        tapPinned.current = true
+        setOpen(true)
+      }}
     >
       {label}
       {open ? (
-        <span
-          id={tooltipId}
-          className="object-tooltip"
-          role="tooltip"
-          style={{ pointerEvents: 'none' }}
-        >
-          {fullName}
-        </span>
+        <HudTooltip id={tooltipId} fullName={fullName} />
       ) : null}
     </span>
   )

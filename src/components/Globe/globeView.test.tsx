@@ -49,7 +49,12 @@ vi.mock('globe.gl', () => {
     const globe: Record<string | symbol, unknown> = {}
     const proxy: typeof globe = new Proxy(globe, {
       get(_target, prop) {
-        if (prop === 'pointOfView') return pointOfView
+        if (prop === 'pointOfView') {
+          return (...args: unknown[]) => {
+            if (args.length === 0) return { lat: 12.5, lng: 40, altitude: 2.2 }
+            return pointOfView(...args)
+          }
+        }
         if (prop === 'ringsData') {
           return (data: unknown) => {
             ringsData(data)

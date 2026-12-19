@@ -8,6 +8,7 @@ const mounted: HTMLElement[] = []
 
 afterEach(() => {
   vi.useRealTimers()
+  document.dispatchEvent(new PointerEvent('pointercancel'))
   for (const node of mounted) node.remove()
   mounted.length = 0
   document.querySelectorAll('.object-tooltip').forEach((node) => node.remove())
@@ -100,5 +101,70 @@ describe('ISS globe label tooltip', () => {
 
     expect(label.style.pointerEvents).toBe('none')
     expect(text.className).toBe('iss-label__text')
+  })
+
+  it('toggles International Space Station when the ISS label is tapped', () => {
+    const { text } = mountLabel()
+    text.getBoundingClientRect = () =>
+      ({
+        left: 20,
+        right: 52,
+        top: 10,
+        bottom: 26,
+        width: 32,
+        height: 16,
+        x: 20,
+        y: 10,
+        toJSON() {
+          return {}
+        },
+      }) as DOMRect
+
+    document.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    document.dispatchEvent(
+      new PointerEvent('pointerup', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    expect(tooltip()?.textContent).toBe(issIdentity.fullName)
+
+    document.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    document.dispatchEvent(
+      new PointerEvent('pointerup', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    expect(tooltip()).toBeNull()
+  })
+
+  it('dismisses a tapped globe tooltip when the pointer lands elsewhere', () => {
+    const { text } = mountLabel()
+    text.getBoundingClientRect = () =>
+      ({
+        left: 20,
+        right: 52,
+        top: 10,
+        bottom: 26,
+        width: 32,
+        height: 16,
+        x: 20,
+        y: 10,
+        toJSON() {
+          return {}
+        },
+      }) as DOMRect
+
+    document.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    document.dispatchEvent(
+      new PointerEvent('pointerup', { clientX: 30, clientY: 18, pointerId: 1, pointerType: 'touch' }),
+    )
+    expect(tooltip()?.textContent).toBe(issIdentity.fullName)
+
+    document.dispatchEvent(
+      new PointerEvent('pointerdown', { clientX: 200, clientY: 200, pointerId: 1, pointerType: 'touch' }),
+    )
+    expect(tooltip()).toBeNull()
   })
 })
