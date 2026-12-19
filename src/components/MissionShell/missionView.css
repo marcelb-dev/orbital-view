@@ -1,94 +1,57 @@
 .shell {
-  width: min(1080px, calc(100% - 48px));
-  margin: 0 auto;
-  padding: 28px 0 72px;
+  position: relative;
+  width: 100vw;
+  height: 100dvh;
+  overflow: hidden;
+  background: #060a10;
+}
+
+.shell__header {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  z-index: 2;
+  max-width: min(280px, calc(100vw - 168px));
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 12px;
+  background: color-mix(in srgb, #060a10 62%, transparent);
+  backdrop-filter: blur(10px);
+  pointer-events: none;
 }
 
 .shell__kicker {
   margin: 0;
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
-  font-size: 12px;
+  font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cyan);
 }
 
 .shell__header h1 {
-  margin: 10px 0 12px;
-  font-size: clamp(40px, 6vw, 56px);
+  margin: 4px 0 4px;
+  font-size: 22px;
   font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-}
-
-.shell__target,
-.shell__status-head p {
-  margin: 0;
-  color: var(--muted);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
 }
 
 .shell__target {
-  font-size: 16px;
-}
-
-.shell__status {
-  margin-top: 40px;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--bg-raise) 88%, transparent);
-}
-
-.shell__status-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: baseline;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
-}
-
-.shell__status-head h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.sync__identity,
-.sync__meta,
-.sync__params,
-.sync__message {
-  margin: 12px 0 0;
-}
-
-.sync__meta,
-.sync__params {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  align-items: center;
   color: var(--muted);
+  font-size: 12px;
 }
-
-.sync__badge {
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-
-.sync__badge[data-freshness='Fresh'] { color: var(--cyan); }
-.sync__badge[data-freshness='Aging'] { color: var(--amber); }
-.sync__badge[data-freshness='Stale'] { color: #e0a090; }
 
 @media (max-width: 640px) {
-  .shell {
-    padding-top: 40px;
+  .shell__header {
+    top: 12px;
+    left: 12px;
+    max-width: min(220px, calc(100vw - 148px));
+    padding: 8px 10px;
   }
 
-  .shell__status-head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+  .shell__header h1 {
+    font-size: 18px;
   }
 }

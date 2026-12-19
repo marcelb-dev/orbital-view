@@ -1,0 +1,110 @@
+.catalog {
+  position: relative;
+  pointer-events: auto;
+}
+
+.catalog__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #060a10 55%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.catalog__toggle:hover {
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
+}
+
+.catalog__toggle:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.catalog__toggle[aria-expanded='true'] {
+  border-color: color-mix(in srgb, var(--cyan) 70%, var(--line));
+  color: var(--cyan);
+}
+
+.catalog__panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 3;
+  width: min(420px, calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, #060a10 78%, transparent);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(12px);
+}
+
+.catalog__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.catalog__head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.catalog__head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sync__identity,
+.sync__meta,
+.sync__params,
+.sync__message {
+  margin: 10px 0 0;
+}
+
+.sync__meta,
+.sync__params {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.sync__badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.sync__badge[data-freshness='Fresh'] { color: var(--cyan); }
+.sync__badge[data-freshness='Aging'] { color: var(--amber); }
+.sync__badge[data-freshness='Stale'] { color: #e0a090; }
+.sync__badge[data-freshness='Error'] { color: #e0a090; }
+.sync__badge[data-freshness='Loading'] { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .catalog__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .catalog__panel {
+    width: min(100vw - 32px, 420px);
+  }
+}
