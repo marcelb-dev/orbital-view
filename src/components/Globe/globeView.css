@@ -6,12 +6,53 @@
   background: #060a10;
 }
 
+.globe__viewport {
+  position: relative;
+}
+
 .globe__stage {
   height: 520px;
 }
 
 .globe__stage canvas {
   display: block;
+}
+
+.globe__lock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, #060a10 78%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.globe__lock:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
+}
+
+.globe__lock:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.globe__lock[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--cyan) 70%, var(--line));
+  background: color-mix(in srgb, var(--cyan) 16%, #060a10);
+  color: var(--cyan);
+}
+
+.globe__lock:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
 }
 
 .globe__readout {

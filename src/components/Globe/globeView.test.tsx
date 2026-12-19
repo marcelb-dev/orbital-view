@@ -1,0 +1,192 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { GlobeState } from './globeModel.ts'
+import { LOCK_ALTITUDE, LOCK_ON_MS, FOLLOW_MS } from './cameraLock.ts'
+import { GlobeView } from './globeView.tsx'
+
+const pointOfView = vi.fn()
+
+vi.mock('globe.gl', () => {
+  function createGlobe() {
+    const globe: Record<string | symbol, unknown> = {}
+    const proxy: typeof globe = new Proxy(globe, {
+      get(_target, prop) {
+        if (prop === 'pointOfView') return pointOfView
+        if (prop === '_destructor') return vi.fn()
+        if (prop === 'width' || prop === 'height') return vi.fn()
+        return () => proxy
+      },
+    })
+    return proxy
+  }
+
+  return {
+    default: vi.fn(function Globe() {
+      return createGlobe()
+    }),
+  }
+})
+
+vi.mock('../Objects/Iss/issMesh.ts', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../Objects/Iss/issMesh.ts')>()
+  return {
+    ...actual,
+    ensureIssModelLoaded: () => Promise.resolve(null),
+    disposeIssResources: () => {},
+  }
+})
+
+const globeState: GlobeState = {
+  position: null,
+  marker: null,
+  track: [],
+}
+
+vi.mock('./globeViewModel.ts', () => ({
+  useGlobeViewModel: () => globeState,
+}))
+
+function setStation(lat: number, lng: number) {
+  globeState.position = {
+    lat,
+    lng,
+    altitudeKm: 420,
+    velocityKmS: 7.66,
+    timestampIso: '2026-12-18T12:00:00.000Z',
+  }
+  globeState.marker = { lat, lng, alt: 420 / 6371 }
+}
+
+function lockButton() {
+  return screen.getByRole('button', { name: /ISS/ })
+}
+
+function globeStage() {
+  const stage = document.querySelector('.globe__stage')
+  if (!(stage instanceof HTMLElement)) throw new Error('missing globe stage')
+  return stage
+}
+
+beforeEach(() => {
+  pointOfView.mockReset()
+  globeState.position = null
+  globeState.marker = null
+  globeState.track = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('GlobeView lock-on', () => {
+  it('renders a disabled lock toggle until the ISS position is loaded', () => {
+    render(<GlobeView gp={null} />)
+
+    const button = lockButton()
+    expect(button.textContent).toBe('Lock on ISS')
+    expect(button).toHaveProperty('disabled', true)
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('toggles aria-pressed and the button label when clicked', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+
+    const button = lockButton()
+    expect(button).toHaveProperty('disabled', false)
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-pressed')).toBe('true')
+    expect(button.textContent).toBe('Following ISS')
+
+    fireEvent.click(button)
+    expect(button.getAttribute('aria-pressed')).toBe('false')
+    expect(button.textContent).toBe('Lock on ISS')
+  })
+
+  it('centers and zooms in on the ISS when lock-on is enabled', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    pointOfView.mockClear()
+
+    fireEvent.click(lockButton())
+
+    expect(pointOfView).toHaveBeenCalledWith(
+      { lat: 12.5, lng: 40, altitude: LOCK_ALTITUDE },
+      LOCK_ON_MS,
+    )
+  })
+
+  it('follows later ISS positions without overriding the locked zoom altitude', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    pointOfView.mockClear()
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+
+    expect(pointOfView).toHaveBeenCalledTimes(1)
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+    expect(pointOfView.mock.calls[0]?.[0]).not.toHaveProperty('altitude')
+  })
+
+  it('stops tracking after the toggle is turned off', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    fireEvent.click(lockButton())
+    pointOfView.mockClear()
+
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+
+    expect(pointOfView).not.toHaveBeenCalled()
+    expect(lockButton().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('unlocks and stops tracking when the globe stage is dragged', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    const stage = globeStage()
+
+    fireEvent.pointerDown(stage, { clientX: 40, clientY: 40, pointerId: 1 })
+    fireEvent.pointerMove(stage, { clientX: 52, clientY: 40, pointerId: 1 })
+    expect(lockButton().getAttribute('aria-pressed')).toBe('false')
+
+    pointOfView.mockClear()
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    expect(pointOfView).not.toHaveBeenCalled()
+  })
+
+  it('keeps tracking through a click-sized pointer move and a wheel zoom', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    const stage = globeStage()
+
+    fireEvent.pointerDown(stage, { clientX: 40, clientY: 40, pointerId: 1 })
+    fireEvent.pointerMove(stage, { clientX: 43, clientY: 41, pointerId: 1 })
+    fireEvent.pointerUp(stage, { clientX: 43, clientY: 41, pointerId: 1 })
+    fireEvent.wheel(stage, { deltaY: 80 })
+    expect(lockButton().getAttribute('aria-pressed')).toBe('true')
+
+    pointOfView.mockClear()
+    setStation(13.1, 41.4)
+    rerender(<GlobeView gp={null} />)
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+  })
+})

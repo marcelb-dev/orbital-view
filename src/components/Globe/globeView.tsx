@@ -1,9 +1,17 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { TrackPoint } from '../../services/orbit.ts'
 import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
+import {
+  FOLLOW_MS,
+  LOCK_ON_MS,
+  draggedPastUnlock,
+  followView,
+  lockOnView,
+  type PointerSample,
+} from './cameraLock.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
 import './globeView.css'
 
@@ -41,6 +49,13 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const globeRef = useRef<GlobeInstance | null>(null)
   const aimed = useRef(false)
+  const lockedRef = useRef(false)
+  const dragOrigin = useRef<PointerSample | null>(null)
+  const [locked, setLocked] = useState(false)
+
+  useEffect(() => {
+    lockedRef.current = locked
+  }, [locked])
 
   useEffect(() => {
     const host = hostRef.current
@@ -84,12 +99,68 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true
+      return
+    }
+    if (lockedRef.current) {
+      globe.pointOfView(followView(position), FOLLOW_MS)
     }
   }, [position, marker, track])
 
+  function unlockTracking() {
+    lockedRef.current = false
+    setLocked(false)
+  }
+
+  function toggleLock() {
+    if (locked) {
+      unlockTracking()
+      return
+    }
+    const globe = globeRef.current
+    if (!globe || !position) return
+    globe.pointOfView(lockOnView(position), LOCK_ON_MS)
+    lockedRef.current = true
+    setLocked(true)
+  }
+
+  function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    dragOrigin.current = { x: event.clientX, y: event.clientY }
+  }
+
+  function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const origin = dragOrigin.current
+    if (!origin || !lockedRef.current) return
+    if (draggedPastUnlock(origin, { x: event.clientX, y: event.clientY })) {
+      dragOrigin.current = null
+      unlockTracking()
+    }
+  }
+
+  function onStagePointerEnd() {
+    dragOrigin.current = null
+  }
+
   return (
     <section className="globe" aria-label="Live ISS">
-      <div ref={hostRef} className="globe__stage" />
+      <div className="globe__viewport">
+        <div
+          ref={hostRef}
+          className="globe__stage"
+          onPointerDown={onStagePointerDown}
+          onPointerMove={onStagePointerMove}
+          onPointerUp={onStagePointerEnd}
+          onPointerCancel={onStagePointerEnd}
+        />
+        <button
+          type="button"
+          className="globe__lock"
+          aria-pressed={locked}
+          disabled={!position}
+          onClick={toggleLock}
+        >
+          {locked ? 'Following ISS' : 'Lock on ISS'}
+        </button>
+      </div>
       <p className="globe__readout">
         {position ? (
           <>
