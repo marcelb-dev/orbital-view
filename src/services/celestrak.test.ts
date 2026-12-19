@@ -3,30 +3,30 @@ import csv from '../../public/data/iss-gp.csv?raw'
 import { getElementAgeHours, getSyncFreshness, parseIssGpCsv } from './celestrak.ts'
 
 describe('parseIssGpCsv', () => {
-  it('reads the ISS snapshot, including .72265182E-4', () => {
+  it('reads the ISS snapshot, including .70952265E-4', () => {
     const iss = parseIssGpCsv(csv.replaceAll('\n', '\r\n'))
     expect(iss).toMatchObject({
       objectName: 'ISS (ZARYA)',
       objectId: '1998-067A',
       noradCatId: 25544,
-      epoch: '2026-12-18T05:21:43.628832',
+      epoch: '2026-12-19T03:01:34.896576',
       elementSetNo: 999,
-      revAtEpoch: 60028,
+      revAtEpoch: 60042,
     })
-    expect(iss.eccentricity).toBeCloseTo(0.00069578, 8)
-    expect(iss.meanMotion).toBeCloseTo(15.4991342, 6)
-    expect(iss.raOfAscNode).toBeCloseTo(109.237, 3)
-    expect(iss.argOfPericenter).toBeCloseTo(140.9633, 4)
-    expect(iss.meanAnomaly).toBeCloseTo(219.1859, 4)
-    expect(iss.bstar).toBeCloseTo(7.2265182e-5, 12)
-    expect(iss.meanMotionDot).toBeCloseTo(3.658e-5, 10)
+    expect(iss.eccentricity).toBeCloseTo(0.00069193, 8)
+    expect(iss.meanMotion).toBeCloseTo(15.49920572, 6)
+    expect(iss.raOfAscNode).toBeCloseTo(104.7647, 3)
+    expect(iss.argOfPericenter).toBeCloseTo(144.0649, 4)
+    expect(iss.meanAnomaly).toBeCloseTo(216.0806, 4)
+    expect(iss.bstar).toBeCloseTo(7.0952265e-5, 12)
+    expect(iss.meanMotionDot).toBeCloseTo(3.584e-5, 10)
     expect(iss.meanMotionDdot).toBe(0)
   })
 
   it('throws on an empty file, a bad number, or a bad epoch', () => {
     expect(() => parseIssGpCsv(' \n')).toThrow('ISS GP CSV is empty')
-    expect(() => parseIssGpCsv(csv.replace('.00069578', 'nope'))).toThrow('Bad ECCENTRICITY')
-    expect(() => parseIssGpCsv(csv.replace('2026-12-18T05:21:43.628832', 'yesterday'))).toThrow(
+    expect(() => parseIssGpCsv(csv.replace('.00069193', 'nope'))).toThrow('Bad ECCENTRICITY')
+    expect(() => parseIssGpCsv(csv.replace('2026-12-19T03:01:34.896576', 'yesterday'))).toThrow(
       'Invalid epoch: yesterday',
     )
   })
