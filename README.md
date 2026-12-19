@@ -33,7 +33,7 @@ every six hours, and when the workflow is run by hand. It rejects a download tha
 
 GP CSV is the current element format: one row of mean elements plus the drag term `BSTAR`, in place of the legacy two-line element set. Six hours is enough for a low-Earth orbit and avoids a CelesTrak request on every page view.
 
-Freshness comes from `EPOCH`, the UTC time the element set was generated, not from the commit time. Twelve hours or less is fresh, twenty-four or less is aging, and older than that is stale.
+Freshness comes from `EPOCH`, the UTC time the element set was generated, not from the commit time. Data under 24 hours old is current, 24 to 72 hours is aging, and older than 72 hours is stale.
 
 ## Orbit
 

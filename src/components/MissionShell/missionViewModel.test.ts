@@ -43,7 +43,7 @@ describe('useMissionViewModel', () => {
     expect(result.current.catalog).toEqual(
       expect.objectContaining({
         ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
-        freshness: expect.stringMatching(/^(Valid|Aging|Stale)$/),
+        freshness: expect.stringMatching(/^(Current|Aging|Stale)$/),
       }),
     )
     expect(result.current.catalog).not.toHaveProperty('identity')
@@ -51,10 +51,10 @@ describe('useMissionViewModel', () => {
     expect(result.current.catalog).not.toHaveProperty('elements')
   })
 
-  it('labels a recent orbital snapshot as Valid', async () => {
+  it('labels a 12.3h-old orbital snapshot as Current', async () => {
     const recentIss = {
       ...iss,
-      epoch: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+      epoch: new Date(Date.now() - 12.3 * 60 * 60 * 1000).toISOString(),
     }
     const { result } = renderHook(() => useMissionViewModel(async () => recentIss))
 
@@ -62,7 +62,7 @@ describe('useMissionViewModel', () => {
     expect(result.current.catalog).toEqual(
       expect.objectContaining({
         ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
-        freshness: 'Valid',
+        freshness: 'Current',
       }),
     )
   })
