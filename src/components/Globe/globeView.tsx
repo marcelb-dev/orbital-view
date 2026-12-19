@@ -13,6 +13,7 @@ import {
   lockOnView,
   type PointerSample,
 } from './cameraLock.ts'
+import { formatIssSpeed } from './globeModel.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
 import './globeView.css'
 
@@ -208,7 +209,7 @@ export function GlobeView({
                   Alt <strong>{position.altitudeKm.toFixed(1)} km</strong>
                 </span>
                 <span>
-                  Speed <strong>{position.velocityKmS.toFixed(2)} km/s</strong>
+                  Speed <strong>{formatIssSpeed(position.velocityKmS)}</strong>
                 </span>
               </>
             ) : (

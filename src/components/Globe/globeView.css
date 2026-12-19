@@ -88,6 +88,10 @@
   letter-spacing: 0.04em;
 }
 
+.globe__readout span {
+  white-space: nowrap;
+}
+
 .globe__readout strong {
   color: var(--cyan);
   font-weight: 600;
