@@ -3,6 +3,7 @@ import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
 import type { TrackPoint } from '../../services/orbit.ts'
 import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
+import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
 import './globeView.css'
 
@@ -56,6 +57,7 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     return () => {
       observer.disconnect()
       globe._destructor()
+      disposeIssResources()
       globeRef.current = null
       aimed.current = false
     }
@@ -66,11 +68,15 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     if (!globe) return
     if (!position || !marker) {
       const empty = issLayerData(null)
-      globe.pointsData(empty.points).ringsData(empty.rings).labelsData(empty.labels).pathsData([])
+      globe.customLayerData(empty.objects).ringsData(empty.rings).labelsData(empty.labels).pathsData([])
       return
     }
     const layers = issLayerData(marker)
-    globe.pointsData(layers.points).ringsData(layers.rings).labelsData(layers.labels).pathsData(pathData(track))
+    globe
+      .customLayerData(layers.objects)
+      .ringsData(layers.rings)
+      .labelsData(layers.labels)
+      .pathsData(pathData(track))
     if (!aimed.current) {
       globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
       aimed.current = true

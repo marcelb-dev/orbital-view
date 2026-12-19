@@ -1,5 +1,7 @@
 import type { GlobeInstance } from 'globe.gl'
+import type { Object3D } from 'three'
 import type { IssPosition } from '../../../services/orbit.ts'
+import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
 import { issLook, type IssMarker } from './issModel.ts'
 
 const EARTH_RADIUS_KM = 6371
@@ -20,22 +22,17 @@ export function issMarkerFromPosition(position: IssPosition): IssMarker {
 }
 
 export function issLayerData(marker: IssMarker | null): {
-  points: IssMarker[]
+  objects: IssMarker[]
   rings: IssMarker[]
   labels: IssMarker[]
 } {
   const data = marker ? [marker] : []
-  return { points: data, rings: data, labels: data }
+  return { objects: data, rings: data, labels: data }
 }
 
 export function applyIssLook(globe: GlobeInstance): GlobeInstance {
+  void ensureIssModelLoaded()
   return globe
-    .pointLat('lat')
-    .pointLng('lng')
-    .pointAltitude('alt')
-    .pointColor(() => issLook.pointColor)
-    .pointRadius(issLook.pointRadius)
-    .pointsTransitionDuration(0)
     .ringLat('lat')
     .ringLng('lng')
     .ringAltitude('alt')
@@ -51,4 +48,8 @@ export function applyIssLook(globe: GlobeInstance): GlobeInstance {
     .labelSize(issLook.labelSize)
     .labelIncludeDot(false)
     .labelsTransitionDuration(0)
+    .customThreeObject(() => createIssObject())
+    .customThreeObjectUpdate((obj: Object3D, data: object) => {
+      updateIssObject(globe, obj, data as IssMarker)
+    })
 }
