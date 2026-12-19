@@ -46,19 +46,17 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
         >
           <div className="catalog__head">
             <h2 id={headingId}>Catalog sync</h2>
-            <p>CelesTrak GP · 6h sync</p>
+            <p>CelesTrak · every 6h</p>
           </div>
           {catalog.kind === 'ready' ? (
             <>
-              <p className="sync__identity">{catalog.identity}</p>
               <p className="sync__meta">
-                <span>Epoch {catalog.epochUtc}</span>
                 <span>{catalog.ageLabel}</span>
                 <span className="sync__badge" data-freshness={catalog.freshness}>
                   {catalog.freshness}
                 </span>
               </p>
-              <p className="sync__params">{catalog.elements}</p>
+              <p className="sync__orbit">{catalog.orbitSummary}</p>
             </>
           ) : (
             <p className="sync__message" role={catalog.kind === 'error' ? 'alert' : undefined}>

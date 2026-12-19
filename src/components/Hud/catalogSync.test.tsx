@@ -6,12 +6,9 @@ import { CatalogSync } from './catalogSync.tsx'
 
 const ready: CatalogSyncView = {
   kind: 'ready',
-  identity: 'ISS (ZARYA) · NORAD 25544',
-  epochUtc: '2026-12-18T05:21:43.628832 UTC',
-  ageLabel: '6.6 h',
+  ageLabel: 'Updated 10.9h ago',
   freshness: 'Fresh',
-  elements:
-    'Mean motion 15.4991 revs/day · Inclination 51.6314° · Eccentricity 0.00069578 · Rev 60028',
+  orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
 }
 
 afterEach(() => {
@@ -23,14 +20,14 @@ function toggle() {
 }
 
 describe('CatalogSync', () => {
-  it('starts collapsed and hides the orbital elements', () => {
+  it('starts collapsed and hides the sync summary', () => {
     render(<CatalogSync catalog={ready} />)
 
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
     expect(toggle().textContent).toContain('Fresh')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
-    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
-    expect(screen.queryByText('CelesTrak GP · 6h sync')).toBeNull()
+    expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
+    expect(screen.queryByText('CelesTrak · every 6h')).toBeNull()
   })
 
   it('expands on click, then closes on a second click and on Escape', () => {
@@ -39,18 +36,20 @@ describe('CatalogSync', () => {
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
-    expect(screen.getByText('CelesTrak GP · 6h sync')).toBeTruthy()
-    expect(screen.getByText('ISS (ZARYA) · NORAD 25544')).toBeTruthy()
-    expect(screen.getByText('Epoch 2026-12-18T05:21:43.628832 UTC')).toBeTruthy()
-    expect(screen.getByText('6.6 h')).toBeTruthy()
-    expect(screen.getByText(/Mean motion 15.4991 revs\/day/)).toBeTruthy()
-    expect(screen.getByText(/Inclination 51.6314°/)).toBeTruthy()
-    expect(screen.getByText(/Eccentricity 0.00069578/)).toBeTruthy()
-    expect(screen.getByText(/Rev 60028/)).toBeTruthy()
+    expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
+    expect(screen.getByText('Updated 10.9h ago')).toBeTruthy()
+    expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
+    expect(screen.getAllByText('Fresh').length).toBeGreaterThan(0)
+    expect(screen.queryByText('ISS (ZARYA) · NORAD 25544')).toBeNull()
+    expect(screen.queryByText(/Epoch /)).toBeNull()
+    expect(screen.queryByText(/Mean motion/)).toBeNull()
+    expect(screen.queryByText(/Inclination/)).toBeNull()
+    expect(screen.queryByText(/Eccentricity/)).toBeNull()
+    expect(screen.queryByText(/Rev /)).toBeNull()
 
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
-    expect(screen.queryByText(/Mean motion 15.4991 revs\/day/)).toBeNull()
+    expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
 
     fireEvent.click(toggle())
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
