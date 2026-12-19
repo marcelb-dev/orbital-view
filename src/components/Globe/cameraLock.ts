@@ -1,8 +1,10 @@
 /** Closer than the 2.2 overview so the 3D station and Earth horizon share the frame. */
 export const LOCK_ALTITUDE = 0.85
 export const LOCK_ON_MS = 700
-export const FOLLOW_MS = 900
-export const DRAG_UNLOCK_PX = 6
+export const RETURN_MS = 700
+/** Instant follow: a globe.gl tween rewrites altitude every frame and blocks wheel zoom. */
+export const FOLLOW_MS = 0
+export const DRAG_RETURN_PX = 6
 
 export interface CameraTarget {
   lat: number
@@ -27,6 +29,6 @@ export function pointerTravelPx(start: PointerSample, current: PointerSample): n
   return Math.hypot(current.x - start.x, current.y - start.y)
 }
 
-export function draggedPastUnlock(start: PointerSample, current: PointerSample): boolean {
-  return pointerTravelPx(start, current) > DRAG_UNLOCK_PX
+export function draggedPastReturn(start: PointerSample, current: PointerSample): boolean {
+  return pointerTravelPx(start, current) > DRAG_RETURN_PX
 }

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeState } from './globeModel.ts'
-import { LOCK_ALTITUDE, LOCK_ON_MS, FOLLOW_MS } from './cameraLock.ts'
+import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts'
 import { GlobeView } from './globeView.tsx'
 
 const pointOfView = vi.fn()
@@ -128,7 +128,7 @@ describe('GlobeView lock-on', () => {
     )
   })
 
-  it('follows later ISS positions without overriding the locked zoom altitude', () => {
+  it('follows later ISS positions with an instant recenter that leaves zoom alone', () => {
     setStation(12.5, 40)
     const { rerender } = render(<GlobeView gp={null} />)
     fireEvent.click(lockButton())
@@ -137,8 +137,9 @@ describe('GlobeView lock-on', () => {
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
 
+    expect(FOLLOW_MS).toBe(0)
     expect(pointOfView).toHaveBeenCalledTimes(1)
-    expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, FOLLOW_MS)
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, 0)
     expect(pointOfView.mock.calls[0]?.[0]).not.toHaveProperty('altitude')
   })
 
@@ -156,7 +157,7 @@ describe('GlobeView lock-on', () => {
     expect(lockButton().getAttribute('aria-pressed')).toBe('false')
   })
 
-  it('unlocks and stops tracking when the globe stage is dragged', () => {
+  it('keeps lock-on during a drag, pauses tracking, then returns without changing altitude', () => {
     setStation(12.5, 40)
     const { rerender } = render(<GlobeView gp={null} />)
     fireEvent.click(lockButton())
@@ -164,15 +165,36 @@ describe('GlobeView lock-on', () => {
 
     fireEvent.pointerDown(stage, { clientX: 40, clientY: 40, pointerId: 1 })
     fireEvent.pointerMove(stage, { clientX: 52, clientY: 40, pointerId: 1 })
-    expect(lockButton().getAttribute('aria-pressed')).toBe('false')
+    expect(lockButton().getAttribute('aria-pressed')).toBe('true')
 
     pointOfView.mockClear()
     setStation(13.1, 41.4)
     rerender(<GlobeView gp={null} />)
     expect(pointOfView).not.toHaveBeenCalled()
+
+    fireEvent.pointerUp(stage, { clientX: 52, clientY: 40, pointerId: 1 })
+    expect(lockButton().getAttribute('aria-pressed')).toBe('true')
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 13.1, lng: 41.4 }, RETURN_MS)
+    expect(pointOfView.mock.calls[0]?.[0]).not.toHaveProperty('altitude')
   })
 
-  it('keeps tracking through a click-sized pointer move and a wheel zoom', () => {
+  it('returns to the ISS after pointercancel without dropping lock-on', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    const stage = globeStage()
+
+    fireEvent.pointerDown(stage, { clientX: 40, clientY: 40, pointerId: 1 })
+    fireEvent.pointerMove(stage, { clientX: 52, clientY: 48, pointerId: 1 })
+    pointOfView.mockClear()
+    fireEvent.pointerCancel(stage, { clientX: 52, clientY: 48, pointerId: 1 })
+
+    expect(lockButton().getAttribute('aria-pressed')).toBe('true')
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 12.5, lng: 40 }, RETURN_MS)
+    expect(pointOfView.mock.calls[0]?.[0]).not.toHaveProperty('altitude')
+  })
+
+  it('does not recenter on a click-sized pointer move, and cancels a glide on wheel zoom', () => {
     setStation(12.5, 40)
     const { rerender } = render(<GlobeView gp={null} />)
     fireEvent.click(lockButton())
@@ -180,9 +202,14 @@ describe('GlobeView lock-on', () => {
 
     fireEvent.pointerDown(stage, { clientX: 40, clientY: 40, pointerId: 1 })
     fireEvent.pointerMove(stage, { clientX: 43, clientY: 41, pointerId: 1 })
+    pointOfView.mockClear()
     fireEvent.pointerUp(stage, { clientX: 43, clientY: 41, pointerId: 1 })
-    fireEvent.wheel(stage, { deltaY: 80 })
+    expect(pointOfView).not.toHaveBeenCalled()
     expect(lockButton().getAttribute('aria-pressed')).toBe('true')
+
+    fireEvent.wheel(stage, { deltaY: 80 })
+    expect(pointOfView).toHaveBeenCalledWith({ lat: 12.5, lng: 40 }, FOLLOW_MS)
+    expect(pointOfView.mock.calls[0]?.[0]).not.toHaveProperty('altitude')
 
     pointOfView.mockClear()
     setStation(13.1, 41.4)

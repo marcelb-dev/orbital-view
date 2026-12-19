@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../services/celestrak.ts'
-import type { TrackPoint } from '../../services/orbit.ts'
+import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
 import { applyIssLook, issLayerData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import {
   FOLLOW_MS,
   LOCK_ON_MS,
-  draggedPastUnlock,
+  RETURN_MS,
+  draggedPastReturn,
   followView,
   lockOnView,
   type PointerSample,
@@ -50,12 +51,19 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
   const globeRef = useRef<GlobeInstance | null>(null)
   const aimed = useRef(false)
   const lockedRef = useRef(false)
+  const interactingRef = useRef(false)
+  const draggedRef = useRef(false)
   const dragOrigin = useRef<PointerSample | null>(null)
+  const positionRef = useRef<IssPosition | null>(position)
   const [locked, setLocked] = useState(false)
 
   useEffect(() => {
     lockedRef.current = locked
   }, [locked])
+
+  useEffect(() => {
+    positionRef.current = position
+  }, [position])
 
   useEffect(() => {
     const host = hostRef.current
@@ -101,7 +109,7 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
       aimed.current = true
       return
     }
-    if (lockedRef.current) {
+    if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
     }
   }, [position, marker, track])
@@ -123,21 +131,40 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
     setLocked(true)
   }
 
+  function followNow(transitionMs: number) {
+    const globe = globeRef.current
+    const target = positionRef.current
+    if (!globe || !target || !lockedRef.current) return
+    globe.pointOfView(followView(target), transitionMs)
+  }
+
   function onStagePointerDown(event: PointerEvent<HTMLDivElement>) {
+    interactingRef.current = true
+    draggedRef.current = false
     dragOrigin.current = { x: event.clientX, y: event.clientY }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
   }
 
   function onStagePointerMove(event: PointerEvent<HTMLDivElement>) {
     const origin = dragOrigin.current
-    if (!origin || !lockedRef.current) return
-    if (draggedPastUnlock(origin, { x: event.clientX, y: event.clientY })) {
-      dragOrigin.current = null
-      unlockTracking()
+    if (!origin || draggedRef.current) return
+    if (draggedPastReturn(origin, { x: event.clientX, y: event.clientY })) {
+      draggedRef.current = true
     }
   }
 
   function onStagePointerEnd() {
+    const dragged = draggedRef.current
+    interactingRef.current = false
+    draggedRef.current = false
     dragOrigin.current = null
+    if (dragged) followNow(RETURN_MS)
+  }
+
+  function onStageWheel() {
+    // End any lock-on/return tween so OrbitControls can keep the user's zoom.
+    if (!lockedRef.current || interactingRef.current) return
+    followNow(FOLLOW_MS)
   }
 
   return (
@@ -150,6 +177,7 @@ export function GlobeView({ gp }: { gp: IssGpData | null }) {
           onPointerMove={onStagePointerMove}
           onPointerUp={onStagePointerEnd}
           onPointerCancel={onStagePointerEnd}
+          onWheel={onStageWheel}
         />
         <button
           type="button"
