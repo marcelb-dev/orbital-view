@@ -2,7 +2,15 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeState } from './globeModel.ts'
-import { FOLLOW_MS, LOCK_ALTITUDE, LOCK_ON_MS, RETURN_MS } from './cameraLock.ts'
+import {
+  DEFAULT_ALTITUDE,
+  FOLLOW_MS,
+  LOCK_ALTITUDE,
+  LOCK_ON_MS,
+  RECENTER_MS,
+  RETURN_MS,
+} from './cameraLock.ts'
+import { CatalogSync } from '../Hud/catalogSync.tsx'
 import { TOOLTIP_LINGER_MS } from '../Hud/objectNameTooltip.ts'
 import { resetIssHtmlDatum, resetIssRingDatum } from '../Objects/Iss/issMarker.ts'
 import { issIdentity } from '../Objects/Iss/issModel.ts'
@@ -135,7 +143,15 @@ function setStation(lat: number, lng: number) {
 }
 
 function lockButton() {
-  return screen.getByRole('button', { name: /ISS/ })
+  return screen.getByRole('button', { name: /Lock on ISS|Following ISS/ })
+}
+
+function recenterButton() {
+  return screen.getByRole('button', { name: 'Recenter on ISS' })
+}
+
+function refreshButton() {
+  return screen.getByRole('button', { name: 'Refresh page', hidden: true })
 }
 
 function globeStage() {
@@ -401,6 +417,7 @@ describe('GlobeView WebGL fallback', () => {
       'https://github.com/marcelb-dev/orbital-view',
     )
     expect(lockButton()).toHaveProperty('disabled', true)
+    expect(recenterButton()).toHaveProperty('disabled', true)
   })
 
   it('shows the same fallback when globe.gl initialization throws', () => {
@@ -459,5 +476,133 @@ describe('GlobeView ISS label tooltip', () => {
 
     fireEvent.pointerDown(globeStage())
     expect(document.querySelector('.object-tooltip')).toBeNull()
+  })
+})
+
+describe('GlobeView recenter', () => {
+  it('renders a disabled Recenter control until the ISS position is loaded', () => {
+    render(<GlobeView gp={null} />)
+
+    const button = recenterButton()
+    expect(button).toHaveProperty('disabled', true)
+    expect(button.closest('.globe__stage')).toBeNull()
+    expect(button.querySelector('svg')).toBeTruthy()
+  })
+
+  it('flies the camera back to the live ISS at the default overview altitude', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    pointOfView.mockClear()
+
+    fireEvent.click(recenterButton())
+
+    expect(pointOfView).toHaveBeenCalledWith(
+      { lat: 12.5, lng: 40, altitude: DEFAULT_ALTITUDE },
+      RECENTER_MS,
+    )
+    expect(DEFAULT_ALTITUDE).toBe(2.2)
+  })
+
+  it('uses the latest ISS coordinates after the station has moved', () => {
+    setStation(12.5, 40)
+    const { rerender } = render(<GlobeView gp={null} />)
+    setStation(-8.4, 151.2)
+    rerender(<GlobeView gp={null} />)
+    pointOfView.mockClear()
+
+    fireEvent.click(recenterButton())
+
+    expect(pointOfView).toHaveBeenCalledWith(
+      { lat: -8.4, lng: 151.2, altitude: DEFAULT_ALTITUDE },
+      RECENTER_MS,
+    )
+  })
+
+  it('snaps instantly when the visitor prefers reduced motion', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({ matches: true }),
+    )
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    pointOfView.mockClear()
+
+    fireEvent.click(recenterButton())
+
+    expect(pointOfView).toHaveBeenCalledWith(
+      { lat: 12.5, lng: 40, altitude: DEFAULT_ALTITUDE },
+      0,
+    )
+  })
+
+  it('does not drop lock-on when recentering', () => {
+    setStation(12.5, 40)
+    render(<GlobeView gp={null} />)
+    fireEvent.click(lockButton())
+    pointOfView.mockClear()
+
+    fireEvent.click(recenterButton())
+
+    expect(lockButton().getAttribute('aria-pressed')).toBe('true')
+    expect(pointOfView).toHaveBeenCalledWith(
+      { lat: 12.5, lng: 40, altitude: DEFAULT_ALTITUDE },
+      RECENTER_MS,
+    )
+  })
+
+  it('dismisses an open catalog popover and ISS tooltip', () => {
+    setStation(12.5, 40)
+    render(
+      <GlobeView
+        gp={null}
+        catalog={
+          <CatalogSync
+            catalog={{
+              kind: 'ready',
+              ageLabel: 'Orbit data: 10.9h old',
+              freshness: 'Valid',
+              orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
+            }}
+          />
+        }
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
+    expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
+
+    const text = document.querySelector('.iss-label__text')
+    if (!(text instanceof HTMLElement)) throw new Error('missing ISS label')
+    text.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }))
+    expect(document.querySelector('.object-tooltip')?.textContent).toBe(issIdentity.fullName)
+
+    fireEvent.pointerDown(recenterButton())
+    fireEvent.click(recenterButton())
+
+    expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+    expect(document.querySelector('.object-tooltip')).toBeNull()
+  })
+})
+
+describe('GlobeView refresh', () => {
+  it('reloads the page through the injectable handler', () => {
+    const reloadPage = vi.fn()
+    render(<GlobeView gp={null} reloadPage={reloadPage} />)
+
+    const button = refreshButton()
+    expect(button.closest('.globe__stage')).toBeNull()
+    expect(button.querySelector('svg')).toBeTruthy()
+
+    fireEvent.click(button)
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('defaults to window.location.reload when no handler is passed', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+    render(<GlobeView gp={null} />)
+
+    fireEvent.click(refreshButton())
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })

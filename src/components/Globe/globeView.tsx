@@ -15,6 +15,7 @@ import { computeTrajectoryArrowPose, trajectoryPulsePhase } from '../../services
 import { applyIssLook, issHtmlElementsData, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
 import { GithubLink } from '../Hud/githubLink.tsx'
+import { RecenterButton, RefreshButton } from './globeControls.tsx'
 import {
   createTrajectoryArrow,
   disposeTrajectoryArrow,
@@ -23,12 +24,15 @@ import {
   updateTrajectoryArrow,
 } from '../Objects/Iss/trajectoryArrowMesh.ts'
 import {
+  DEFAULT_ALTITUDE,
   FOLLOW_MS,
   LOCK_ON_MS,
   RETURN_MS,
   draggedPastReturn,
   followView,
   lockOnView,
+  recenterDurationMs,
+  recenterView,
   type PointerSample,
 } from './cameraLock.ts'
 import { formatIssSpeed } from './globeModel.ts'
@@ -181,9 +185,11 @@ function GlobeStage({
 export function GlobeView({
   gp,
   catalog,
+  reloadPage,
 }: {
   gp: IssGpData | null
   catalog?: ReactNode
+  reloadPage?: () => void
 }) {
   const { position, marker, track } = useGlobeViewModel(gp)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -271,7 +277,7 @@ export function GlobeView({
       if (arrow) hideTrajectoryArrow(arrow)
     }
     if (!aimed.current) {
-      globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: 2.2 }, 0)
+      globe.pointOfView({ lat: position.lat, lng: position.lng, altitude: DEFAULT_ALTITUDE }, 0)
       aimed.current = true
     } else if (lockedRef.current && !interactingRef.current) {
       globe.pointOfView(followView(position), FOLLOW_MS)
@@ -332,6 +338,13 @@ export function GlobeView({
     followNow(FOLLOW_MS)
   }
 
+  function recenterOnIss() {
+    const globe = globeRef.current
+    const target = positionRef.current
+    if (!globe || !target) return
+    globe.pointOfView(recenterView(target), recenterDurationMs())
+  }
+
   return (
     <section className="globe" aria-label="Live ISS">
       <div className="globe__viewport">
@@ -360,15 +373,21 @@ export function GlobeView({
             onWheel={onStageWheel}
           />
         )}
-        <button
-          type="button"
-          className="globe__lock"
-          aria-pressed={locked}
-          disabled={!position || webglBlocked}
-          onClick={toggleLock}
-        >
-          {locked ? 'Following ISS' : 'Lock on ISS'}
-        </button>
+        <div className="globe__controls">
+          <button
+            type="button"
+            className="globe__lock"
+            aria-pressed={locked}
+            disabled={!position || webglBlocked}
+            onClick={toggleLock}
+          >
+            {locked ? 'Following ISS' : 'Lock on ISS'}
+          </button>
+          <div className="globe__camera-actions">
+            <RecenterButton disabled={!position || webglBlocked} onClick={recenterOnIss} />
+            <RefreshButton onReload={reloadPage} />
+          </div>
+        </div>
         <GithubLink />
         <div className="globe__hud">
           <p className="globe__readout">
