@@ -5,21 +5,13 @@ import {
   getSyncFreshness,
   type IssGpData,
 } from '../../services/celestrak.ts'
-import { loadStarterMission } from '../../services/missionStatus.ts'
-import type { MissionPhaseId, PhaseStatus, SatelliteTarget } from './missionModel.ts'
+import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
 
 const FRESHNESS_LABEL = { fresh: 'Fresh', aging: 'Aging', stale: 'Stale' } as const
 
 function formatTarget(target: SatelliteTarget): string {
   const catalog = target.noradId === null ? 'catalog pending' : `NORAD ${target.noradId}`
   return `${target.name} · ${catalog}`
-}
-
-export interface MissionPhaseView {
-  id: MissionPhaseId
-  label: string
-  summary: string
-  status: PhaseStatus
 }
 
 export type CatalogSyncView =
@@ -37,8 +29,6 @@ export type CatalogSyncView =
 export interface MissionViewState {
   title: string
   targetLabel: string
-  activePhase: MissionPhaseView
-  phases: readonly MissionPhaseView[]
   catalog: CatalogSyncView
   gp: IssGpData | null
 }
@@ -63,7 +53,6 @@ function readyCatalog(iss: IssGpData): CatalogSyncView {
 export function useMissionViewModel(
   loadGp: () => Promise<IssGpData> = fetchIssGp,
 ): MissionViewState {
-  const [mission] = useState(loadStarterMission)
   const [catalog, setCatalog] = useState<CatalogSyncView>({ kind: 'loading' })
   const [gp, setGp] = useState<IssGpData | null>(null)
 
@@ -85,20 +74,9 @@ export function useMissionViewModel(
     }
   }, [loadGp])
 
-  const phases = mission.phases.map((phase) => ({
-    id: phase.id,
-    label: phase.label,
-    summary: phase.summary,
-    status: phase.status,
-  }))
-  const activePhase = phases.find((phase) => phase.id === mission.activePhaseId)
-  if (!activePhase) throw new Error(`Unknown mission phase: ${mission.activePhaseId}`)
-
   return {
-    title: mission.title,
-    targetLabel: formatTarget(mission.target),
-    activePhase,
-    phases,
+    title: missionTitle,
+    targetLabel: formatTarget(missionTarget),
     catalog,
     gp,
   }

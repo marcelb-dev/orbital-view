@@ -14,27 +14,7 @@ export function MissionView({ mission }: { mission: MissionViewState }) {
 
       <GlobeView gp={mission.gp} />
 
-      <section className="shell__status" aria-labelledby="mission-status">
-        <div className="shell__status-head">
-          <h2 id="mission-status">Mission status</h2>
-          <p>
-            Active phase <strong>{mission.activePhase.label}</strong>
-          </p>
-        </div>
-        <ol className="phases">
-          {mission.phases.map((phase) => (
-            <li key={phase.id} className="phase" data-status={phase.status}>
-              <div className="phase__row">
-                <span className="phase__label">{phase.label}</span>
-                <span className="phase__status">{phase.status}</span>
-              </div>
-              <p className="phase__summary">{phase.summary}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section className="shell__status shell__sync" aria-labelledby="catalog-sync" aria-live="polite">
+      <section className="shell__status" aria-labelledby="catalog-sync" aria-live="polite">
         <div className="shell__status-head">
           <h2 id="catalog-sync">Catalog sync</h2>
           <p>CelesTrak GP · 6h sync</p>

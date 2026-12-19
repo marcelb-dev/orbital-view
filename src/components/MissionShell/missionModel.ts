@@ -3,25 +3,9 @@ export interface SatelliteTarget {
   noradId: number | null
 }
 
-export type MissionPhaseId =
-  | 'scaffold'
-  | 'catalog'
-  | 'propagation'
-  | 'globe'
-  | 'hud'
+export const missionTitle = 'Orbital View'
 
-export type PhaseStatus = 'complete' | 'active' | 'upcoming'
-
-export interface MissionPhase {
-  id: MissionPhaseId
-  label: string
-  summary: string
-  status: PhaseStatus
-}
-
-export interface MissionStatus {
-  title: string
-  activePhaseId: MissionPhaseId
-  target: SatelliteTarget
-  phases: readonly MissionPhase[]
+export const missionTarget: SatelliteTarget = {
+  name: 'ISS (ZARYA)',
+  noradId: 25544,
 }
