@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { IssGpData } from '../../services/celestrak.ts'
 import { computeOrbitTrack, propagateIssPosition, type TrackPoint } from '../../services/orbit.ts'
+import { issMarkerFromPosition } from '../Objects/Iss/issMarker.ts'
 import type { GlobeState } from './globeModel.ts'
 
 function splitOnDateline(points: readonly TrackPoint[]): TrackPoint[][] {
@@ -26,13 +27,15 @@ export function useGlobeViewModel(gp: IssGpData | null): GlobeState {
     return () => clearInterval(id)
   }, [])
 
-  if (!gp) return { position: null, track: [] }
+  if (!gp) return { position: null, marker: null, track: [] }
 
   // One revolution centered on now, so the station sits on the path.
   const minutes = 93
   const start = new Date(now.getTime() - Math.floor(minutes / 2) * 60_000)
+  const position = propagateIssPosition(gp, now)
   return {
-    position: propagateIssPosition(gp, now),
+    position,
+    marker: issMarkerFromPosition(position),
     track: splitOnDateline(computeOrbitTrack(gp, start, minutes)),
   }
 }

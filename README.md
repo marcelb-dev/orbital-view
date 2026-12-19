@@ -44,4 +44,4 @@ One ISS revolution is about 93 minutes. `computeOrbitTrack` walks that window in
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `vite.config.ts` sets `base` to `/orbital-view/`.
