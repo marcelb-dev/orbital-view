@@ -1,11 +1,12 @@
 /** @vitest-environment jsdom */
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import csv from '../../../public/data/iss-gp.csv?raw'
 import { parseIssGpCsv } from '../../services/celestrak.ts'
+import { issGpFixtureCsv } from '../../services/issGpFixture.ts'
 import { useGlobeViewModel } from './globeViewModel.ts'
 
-const gp = parseIssGpCsv(csv)
+// Ring geometry and the dateline crossing stay on this snapshot so a live GP refresh cannot move them.
+const gp = parseIssGpCsv(issGpFixtureCsv)
 
 describe('useGlobeViewModel', () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import csv from '../../public/data/iss-gp.csv?raw'
 import { parseIssGpCsv } from './celestrak.ts'
+import { issGpFixtureCsv } from './issGpFixture.ts'
 import { computeOrbitRing, sampleIssGeodetic } from './orbit.ts'
 import {
   TRAJECTORY_LEAD_MINUTES,
@@ -23,7 +23,8 @@ import {
   type Vec3,
 } from './trajectoryArrow.ts'
 
-const gp = parseIssGpCsv(csv)
+// Pose, tangent, and antimeridian checks stay on this snapshot so a live GP refresh cannot move the crossing.
+const gp = parseIssGpCsv(issGpFixtureCsv)
 const epoch = new Date(`${gp.epoch}Z`)
 
 function cartesianFromSample(lat: number, lng: number, altitudeKm: number): Vec3 {
