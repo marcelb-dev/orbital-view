@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import csv from '../../public/data/iss-gp.csv?raw'
 import { getElementAgeHours, getSyncFreshness, parseIssGpCsv } from './celestrak.ts'
+import { issGpFixtureCsv } from './issGpFixture.ts'
 
 // Exact parser checks stay on this snapshot so the six-hour GP refresh cannot
 // change epoch, rev, or element values under the assertions.
-const fixtureCsv = `OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT
-ISS (ZARYA),1998-067A,2026-12-19T03:01:34.896576,15.49920572,.00069193,51.6317,104.7647,144.0649,216.0806,0,U,25544,999,60042,.70952265E-4,.3584E-4,0`
+const fixtureCsv = issGpFixtureCsv
 
 describe('parseIssGpCsv', () => {
   it('reads every GP field from a fixed CelesTrak CSV, including .70952265E-4', () => {
