@@ -43,7 +43,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Globe
 
-`src/components/Globe/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A two-finger twist rolls the view clockwise or counter-clockwise, and a one-finger drag still moves the surface with the finger; Recenter and Lock on ISS ease that roll back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
+`src/components/Globe/view/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A two-finger twist rolls the view clockwise or counter-clockwise, and a one-finger drag still moves the surface with the finger; Recenter and Lock on ISS ease that roll back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
 
 ## Commands
 
@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. The reusable orbit model is grouped in `src/services/orbit/`. `src/services/issGpCatalog.ts` loads the live feed or the bundled snapshot, `src/services/celestrak.ts` parses the CSV, `src/services/issGpMeta.ts` reads the refresh timestamp, and `src/services/trajectoryArrow.ts` computes the forward direction chevron. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. Globe is grouped under `src/components/Globe/` by model, view-model, and view; its `index.ts` exports `GlobeView`. Mission, HUD, and ISS currently live in `src/components/` and can follow the same layer structure in separate changes. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 
