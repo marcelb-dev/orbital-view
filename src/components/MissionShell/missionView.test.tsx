@@ -8,7 +8,7 @@ import type { IssGpMeta } from '../../services/issGpMeta.ts'
 import { MissionView } from './missionView.tsx'
 import { useMissionViewModel } from './missionViewModel.ts'
 
-vi.mock('../Globe/globeView.tsx', () => ({
+vi.mock('../Globe/index.ts', () => ({
   GlobeView: ({ gp, catalog }: { gp: IssGpData | null; catalog?: ReactNode }) => (
     <section aria-label="Live ISS">
       {gp ? 'Live globe' : 'Waiting for the element set.'}

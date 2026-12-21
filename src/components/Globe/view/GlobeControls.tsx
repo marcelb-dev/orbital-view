@@ -56,6 +56,38 @@ function RefreshIcon() {
   )
 }
 
+export function GlobeControls({
+  locked,
+  disabled,
+  onToggleLock,
+  onRecenter,
+  onReload,
+}: {
+  locked: boolean
+  disabled: boolean
+  onToggleLock: () => void
+  onRecenter: () => void
+  onReload?: () => void
+}) {
+  return (
+    <div className="globe__controls">
+      <button
+        type="button"
+        className="globe__lock"
+        aria-pressed={locked}
+        disabled={disabled}
+        onClick={onToggleLock}
+      >
+        {locked ? 'Following ISS' : 'Lock on ISS'}
+      </button>
+      <div className="globe__camera-actions">
+        <RecenterButton disabled={disabled} onClick={onRecenter} />
+        <RefreshButton onReload={onReload} />
+      </div>
+    </div>
+  )
+}
+
 export function RecenterButton({
   disabled,
   onClick,
