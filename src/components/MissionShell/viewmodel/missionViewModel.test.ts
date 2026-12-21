@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { IssGpData } from '../../services/celestrak.ts'
-import type { IssGpMeta } from '../../services/issGpMeta.ts'
+import type { IssGpData } from '../../../services/celestrak.ts'
+import type { IssGpMeta } from '../../../services/issGpMeta.ts'
 import { useMissionViewModel } from './missionViewModel.ts'
 
 const iss: IssGpData = {

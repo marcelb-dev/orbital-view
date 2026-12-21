@@ -1,5 +1,4 @@
-import { useMissionViewModel } from './components/MissionShell/missionViewModel.ts'
-import { MissionView } from './components/MissionShell/missionView.tsx'
+import { MissionView, useMissionViewModel } from './components/MissionShell/index.ts'
 
 export default function App() {
   const mission = useMissionViewModel()

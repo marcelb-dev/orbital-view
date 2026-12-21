@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { CatalogSyncView } from '../../MissionShell/missionViewModel.ts'
+import type { CatalogSyncView } from '../../MissionShell/viewmodel/missionViewModel.ts'
 import { useDismissOnOutsidePointer } from '../viewmodel/useDismissOnOutsidePointer.ts'
 import './CatalogSync.css'
 

@@ -1,4 +1,4 @@
-import { issIdentity, type TrackedObject } from '../Objects/Iss/issModel.ts'
+import { issIdentity, type TrackedObject } from '../../Objects/Iss/issModel.ts'
 
 export type SatelliteTarget = TrackedObject
 

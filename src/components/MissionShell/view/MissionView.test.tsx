@@ -1,14 +1,14 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { issIdentity } from '../Objects/Iss/issModel.ts'
+import { issIdentity } from '../../Objects/Iss/issModel.ts'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { IssGpData } from '../../services/celestrak.ts'
-import type { IssGpMeta } from '../../services/issGpMeta.ts'
-import { MissionView } from './missionView.tsx'
-import { useMissionViewModel } from './missionViewModel.ts'
+import type { IssGpData } from '../../../services/celestrak.ts'
+import type { IssGpMeta } from '../../../services/issGpMeta.ts'
+import { MissionView } from './MissionView.tsx'
+import { useMissionViewModel } from '../viewmodel/missionViewModel.ts'
 
-vi.mock('../Globe/index.ts', () => ({
+vi.mock('../../Globe/index.ts', () => ({
   GlobeView: ({ gp, catalog }: { gp: IssGpData | null; catalog?: ReactNode }) => (
     <section aria-label="Live ISS">
       {gp ? 'Live globe' : 'Waiting for the element set.'}

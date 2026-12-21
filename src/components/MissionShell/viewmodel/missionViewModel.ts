@@ -3,15 +3,15 @@ import {
   getElementAgeHours,
   getSyncFreshness,
   type IssGpData,
-} from '../../services/celestrak.ts'
-import { fetchIssGp, fetchIssGpMeta } from '../../services/issGpCatalog.ts'
-import { getRefreshAgeHours, type IssGpMeta } from '../../services/issGpMeta.ts'
+} from '../../../services/celestrak.ts'
+import { fetchIssGp, fetchIssGpMeta } from '../../../services/issGpCatalog.ts'
+import { getRefreshAgeHours, type IssGpMeta } from '../../../services/issGpMeta.ts'
 import {
   formatIssOrbitSummary,
   formatRefreshAge,
   formatSyncAge,
-} from '../Hud/model/catalogSyncFormat.ts'
-import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
+} from '../../Hud/model/catalogSyncFormat.ts'
+import { missionTarget, missionTitle, type SatelliteTarget } from '../model/missionModel.ts'
 
 const FRESHNESS_LABEL = { fresh: 'Current', aging: 'Aging', stale: 'Stale' } as const
 
