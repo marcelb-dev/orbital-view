@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import type { CatalogSyncView } from '../MissionShell/missionViewModel.ts'
-import { useDismissOnOutsidePointer } from './useDismissOnOutsidePointer.ts'
-import './catalogSync.css'
+import type { CatalogSyncView } from '../../MissionShell/missionViewModel.ts'
+import { useDismissOnOutsidePointer } from '../viewmodel/useDismissOnOutsidePointer.ts'
+import './CatalogSync.css'
 
 function statusLabel(catalog: CatalogSyncView): string {
   if (catalog.kind === 'loading') return 'Loading'

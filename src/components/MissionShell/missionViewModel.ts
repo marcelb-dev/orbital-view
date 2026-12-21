@@ -10,7 +10,7 @@ import {
   formatIssOrbitSummary,
   formatRefreshAge,
   formatSyncAge,
-} from '../Hud/catalogSyncFormat.ts'
+} from '../Hud/model/catalogSyncFormat.ts'
 import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
 
 const FRESHNESS_LABEL = { fresh: 'Current', aging: 'Aging', stale: 'Stale' } as const

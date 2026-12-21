@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { keepTooltipOnScreen } from './objectNameTooltip.ts'
-import './objectNameTooltip.css'
+import { keepTooltipOnScreen } from '../model/objectNameTooltip.ts'
+import './ObjectNameTooltip.css'
 
 function HudTooltip({ id, fullName }: { id: string; fullName: string }) {
   const ref = useRef<HTMLSpanElement>(null)
