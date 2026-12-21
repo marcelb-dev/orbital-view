@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseIssGpCsv } from './celestrak.ts'
 import { issGpFixtureCsv } from './issGpFixture.ts'
-import { computeOrbitRing, sampleIssGeodetic } from './orbit.ts'
+import { computeOrbitRing, sampleIssGeodetic } from './orbit/orbitModel.ts'
 import {
   TRAJECTORY_LEAD_MINUTES,
   TRAJECTORY_PULSE_END_MINUTES,

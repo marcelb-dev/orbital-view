@@ -37,7 +37,7 @@ The catalog popover shows two clocks. Last refresh is the age of `syncedAt` from
 
 ## Orbit
 
-A GP row is a mean orbit at `EPOCH`, not a position. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, and the mean-motion derivatives are the SGP4 inputs. `src/services/orbit.ts` turns the parsed record into a satellite.js `SatRec` with `json2satrec`. `propagate` returns Earth-centered inertial position and velocity. `gstime` and `eciToGeodetic` convert that to latitude, longitude, and altitude, and speed is the magnitude of the velocity. The page samples this once a second from the loaded element set, so it never calls CelesTrak for a position.
+A GP row is a mean orbit at `EPOCH`, not a position. `MEAN_MOTION`, `ECCENTRICITY`, `INCLINATION`, `RA_OF_ASC_NODE`, `ARG_OF_PERICENTER`, `MEAN_ANOMALY`, `BSTAR`, and the mean-motion derivatives are the SGP4 inputs. `src/services/orbit/orbitModel.ts` turns the parsed record into a satellite.js `SatRec` with `json2satrec`. `propagate` returns Earth-centered inertial position and velocity. `gstime` and `eciToGeodetic` convert that to latitude, longitude, and altitude, and speed is the magnitude of the velocity. The page samples this once a second from the loaded element set, so it never calls CelesTrak for a position.
 
 One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples that period in the Earth frame at the current time, so the path is a closed 3D ring through the live station. `three-globe` unwraps ±180° before it interpolates, so the ring stays one continuous path. A small gold chevron pulses forward along that ring in the same color as the ISS position ping; its place and heading come from later SGP4 samples in 3D, so the travel direction stays readable through dateline crossings.
 
@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/issGpCatalog.ts` loads the live feed or the bundled snapshot, `src/services/celestrak.ts` parses the CSV, `src/services/issGpMeta.ts` reads the refresh timestamp, and `src/services/orbit.ts` propagates the elements. `src/services/trajectoryArrow.ts` places the forward direction chevron. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. The reusable orbit model is grouped in `src/services/orbit/`. `src/services/issGpCatalog.ts` loads the live feed or the bundled snapshot, `src/services/celestrak.ts` parses the CSV, `src/services/issGpMeta.ts` reads the refresh timestamp, and `src/services/trajectoryArrow.ts` computes the forward direction chevron. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 

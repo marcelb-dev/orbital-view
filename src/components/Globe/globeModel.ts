@@ -1,4 +1,4 @@
-import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
+import type { IssPosition, TrackPoint } from '../../services/orbit/orbitModel.ts'
 import type { IssMarker } from '../Objects/Iss/issModel.ts'
 
 export interface GlobeState {

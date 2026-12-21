@@ -1,5 +1,5 @@
 import type { IssGpData } from './celestrak.ts'
-import { sampleIssGeodetic } from './orbit.ts'
+import { sampleIssGeodetic } from './orbit/orbitModel.ts'
 
 /** Earth radius used by globe.gl; altitude is stored in kilometres. */
 export const GLOBE_RADIUS = 100

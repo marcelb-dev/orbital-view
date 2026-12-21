@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { parseIssGpCsv } from './celestrak.ts'
-import { issGpFixtureCsv } from './issGpFixture.ts'
-import { computeOrbitRing, computeOrbitTrack, propagateIssPosition, type TrackPoint } from './orbit.ts'
+import { parseIssGpCsv } from '../celestrak.ts'
+import { issGpFixtureCsv } from '../issGpFixture.ts'
+import {
+  computeOrbitRing,
+  computeOrbitTrack,
+  propagateIssPosition,
+  type TrackPoint,
+} from './orbitModel.ts'
 
 // Orbital coordinates and dateline crossings stay on this snapshot so a live GP refresh cannot move them.
 const gp = parseIssGpCsv(issGpFixtureCsv)

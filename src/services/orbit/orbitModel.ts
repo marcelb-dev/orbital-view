@@ -7,7 +7,7 @@ import {
   propagate,
   type SatRec,
 } from 'satellite.js'
-import type { IssGpData } from './celestrak.ts'
+import type { IssGpData } from '../celestrak.ts'
 
 export interface IssPosition {
   lat: number
