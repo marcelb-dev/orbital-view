@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { IssGpData } from '../../services/celestrak.ts'
-import { computeOrbitRing, propagateIssPosition } from '../../services/orbit.ts'
+import { computeOrbitRing, propagateIssPosition } from '../../services/orbit/orbitModel.ts'
 import { issMarkerFromPosition } from '../Objects/Iss/issMarker.ts'
 import type { GlobeState } from './globeModel.ts'
 

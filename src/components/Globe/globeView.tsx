@@ -10,7 +10,7 @@ import {
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { Group } from 'three'
 import type { IssGpData } from '../../services/celestrak.ts'
-import type { IssPosition, TrackPoint } from '../../services/orbit.ts'
+import type { IssPosition, TrackPoint } from '../../services/orbit/orbitModel.ts'
 import { computeTrajectoryArrowPose, trajectoryPulsePhase } from '../../services/trajectoryArrow.ts'
 import { applyIssLook, issHtmlElementsData, issLayerData, issRingsData } from '../Objects/Iss/issMarker.ts'
 import { disposeIssResources } from '../Objects/Iss/issMesh.ts'
