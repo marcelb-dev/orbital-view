@@ -1,7 +1,7 @@
-import { GlobeView } from '../Globe/index.ts'
-import { CatalogSync, ObjectName } from '../Hud/index.ts'
-import type { MissionViewState } from './missionViewModel.ts'
-import './missionView.css'
+import { GlobeView } from '../../Globe/index.ts'
+import { CatalogSync, ObjectName } from '../../Hud/index.ts'
+import type { MissionViewState } from '../viewmodel/missionViewModel.ts'
+import './MissionView.css'
 
 function targetDetail(mission: MissionViewState): string {
   return mission.targetLabel.startsWith(mission.objectLabel)
