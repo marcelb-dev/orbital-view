@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeInstance } from 'globe.gl'
-import type { IssPosition } from '../../../services/orbit.ts'
+import type { IssPosition } from '../../../services/orbit/orbitModel.ts'
 import {
   applyIssLook,
   createIssLabelElement,
