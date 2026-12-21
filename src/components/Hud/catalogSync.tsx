@@ -55,6 +55,9 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
           </div>
           {catalog.kind === 'ready' ? (
             <>
+              {catalog.refreshLabel ? (
+                <p className="sync__refresh">{catalog.refreshLabel}</p>
+              ) : null}
               <p className="sync__meta">
                 <span>{catalog.ageLabel}</span>
                 <span className="sync__badge" data-freshness={catalog.freshness}>

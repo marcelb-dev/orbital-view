@@ -6,7 +6,8 @@ import { CatalogSync } from './catalogSync.tsx'
 
 const ready: CatalogSyncView = {
   kind: 'ready',
-  ageLabel: 'Orbit data: 10.9h old',
+  ageLabel: 'CelesTrak data: 10.9h old',
+  refreshLabel: 'Last refresh: 1.3h ago',
   freshness: 'Current',
   orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
 }
@@ -31,6 +32,8 @@ describe('CatalogSync', () => {
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
     expect(screen.queryByText('ISS orbit: ~93 min (~15.5/day)')).toBeNull()
     expect(screen.queryByText('CelesTrak · every 6h')).toBeNull()
+    expect(screen.queryByText('Last refresh: 1.3h ago')).toBeNull()
+    expect(screen.queryByText('CelesTrak data: 10.9h old')).toBeNull()
     expect(screen.queryByText(accuracyNote)).toBeNull()
   })
 
@@ -41,7 +44,8 @@ describe('CatalogSync', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
     expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
-    expect(screen.getByText('Orbit data: 10.9h old')).toBeTruthy()
+    expect(screen.getByText('Last refresh: 1.3h ago')).toBeTruthy()
+    expect(screen.getByText('CelesTrak data: 10.9h old')).toBeTruthy()
     expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
     expect(screen.getByText(accuracyNote)).toBeTruthy()
     expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
@@ -127,6 +131,23 @@ describe('CatalogSync', () => {
 
     expect(toggle().getAttribute('aria-expanded')).toBe('false')
     expect(screen.queryByRole('heading', { name: 'Catalog sync' })).toBeNull()
+  })
+
+  it('still shows CelesTrak age and the freshness badge when last refresh is unavailable', () => {
+    render(
+      <CatalogSync
+        catalog={{
+          ...ready,
+          refreshLabel: null,
+        }}
+      />,
+    )
+
+    fireEvent.click(toggle())
+    expect(screen.queryByText(/^Last refresh:/)).toBeNull()
+    expect(screen.getByText('CelesTrak data: 10.9h old')).toBeTruthy()
+    expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
+    expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
   })
 
   it('shows Loading and Error badges on the collapsed toggle', () => {

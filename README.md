@@ -29,11 +29,11 @@ The browser does not call CelesTrak. `.github/workflows/update-gp-data.yml` fetc
 
 `https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=CSV`
 
-every six hours, and when the workflow is run by hand. It rejects a download that is 4096 bytes or larger, that does not contain exactly two non-empty lines, or that `parseIssGpCsv` cannot read, then commits `public/data/iss-gp.csv` only if the file changed. A bad response leaves the previous file in place.
+every six hours, and when the workflow is run by hand. It rejects a download that is 4096 bytes or larger, that does not contain exactly two non-empty lines, or that `parseIssGpCsv` cannot read. When `public/data/iss-gp.csv` changed, it writes the new CSV and a UTC `syncedAt` timestamp in `public/data/iss-gp-meta.json`, then commits both files. If CelesTrak returned identical CSV data, the workflow leaves both files unchanged. A bad response leaves the previous files in place.
 
 GP CSV is the current element format: one row of mean elements plus the drag term `BSTAR`, in place of the legacy two-line element set. Six hours is enough for a low-Earth orbit and avoids a CelesTrak request on every page view.
 
-Freshness comes from `EPOCH`, the UTC time the element set was generated, not from the commit time. Data under 24 hours old is current, 24 to 72 hours is aging, and older than 72 hours is stale.
+The catalog popover shows two clocks. Last refresh is the age of `syncedAt` from our workflow. CelesTrak data age and the Current / Aging / Stale badge come from `EPOCH`, the UTC time the element set was generated. Data under 24 hours old is current, 24 to 72 hours is aging, and older than 72 hours is stale.
 
 ## Orbit
 
@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV and `src/services/orbit.ts` propagates it. `src/services/trajectoryArrow.ts` places the forward direction chevron. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` calls `useMissionViewModel` and renders `MissionView`. The shell lives in `src/components/MissionShell/`, the globe in `src/components/Globe/`, the floating catalog panel in `src/components/Hud/`, and the ISS marker in `src/components/Objects/Iss/`. `src/services/celestrak.ts` parses the cached CSV, `src/services/issGpMeta.ts` reads the refresh timestamp, and `src/services/orbit.ts` propagates the elements. `src/services/trajectoryArrow.ts` places the forward direction chevron. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 

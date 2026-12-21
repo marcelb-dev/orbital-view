@@ -14,15 +14,24 @@ export function formatIssOrbitSummary(meanMotion: number): string {
   return `ISS orbit: ~${periodMinutes} min (~${meanMotion.toFixed(1)}/day)`
 }
 
-/** Compact age from the existing element-age hours, using minutes, hours, or days. */
-export function formatSyncAge(ageHours: number): string {
+function formatCompactAge(ageHours: number): string {
   const safeHours = Number.isFinite(ageHours) ? Math.max(0, ageHours) : 0
 
   if (safeHours < 1) {
-    return `Orbit data: ${Math.round(safeHours * MINUTES_PER_HOUR)}m old`
+    return `${Math.round(safeHours * MINUTES_PER_HOUR)}m`
   }
   if (safeHours < HOURS_PER_DAY) {
-    return `Orbit data: ${safeHours.toFixed(1)}h old`
+    return `${safeHours.toFixed(1)}h`
   }
-  return `Orbit data: ${(safeHours / HOURS_PER_DAY).toFixed(1)}d old`
+  return `${(safeHours / HOURS_PER_DAY).toFixed(1)}d`
+}
+
+/** Compact age from the existing element-age hours, using minutes, hours, or days. */
+export function formatSyncAge(ageHours: number): string {
+  return `CelesTrak data: ${formatCompactAge(ageHours)} old`
+}
+
+/** Compact relative age of our last catalog refresh, using the same units as CelesTrak age. */
+export function formatRefreshAge(ageHours: number): string {
+  return `Last refresh: ${formatCompactAge(ageHours)} ago`
 }
