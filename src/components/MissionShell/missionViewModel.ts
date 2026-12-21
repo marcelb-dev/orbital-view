@@ -5,7 +5,12 @@ import {
   getSyncFreshness,
   type IssGpData,
 } from '../../services/celestrak.ts'
-import { formatIssOrbitSummary, formatSyncAge } from '../Hud/catalogSyncFormat.ts'
+import { fetchIssGpMeta, getRefreshAgeHours, type IssGpMeta } from '../../services/issGpMeta.ts'
+import {
+  formatIssOrbitSummary,
+  formatRefreshAge,
+  formatSyncAge,
+} from '../Hud/catalogSyncFormat.ts'
 import { missionTarget, missionTitle, type SatelliteTarget } from './missionModel.ts'
 
 const FRESHNESS_LABEL = { fresh: 'Current', aging: 'Aging', stale: 'Stale' } as const
@@ -21,6 +26,7 @@ export type CatalogSyncView =
   | {
       kind: 'ready'
       ageLabel: string
+      refreshLabel: string | null
       freshness: string
       orbitSummary: string
     }
@@ -34,28 +40,49 @@ export interface MissionViewState {
   gp: IssGpData | null
 }
 
-function readyCatalog(iss: IssGpData): CatalogSyncView {
+function readyCatalog(iss: IssGpData, meta: IssGpMeta | null): CatalogSyncView {
   const ageHours = getElementAgeHours(iss.epoch)
+  let refreshLabel: string | null = null
+  if (meta) {
+    try {
+      refreshLabel = formatRefreshAge(getRefreshAgeHours(meta.syncedAt))
+    } catch {
+      refreshLabel = null
+    }
+  }
+
   return {
     kind: 'ready',
     ageLabel: formatSyncAge(ageHours),
+    refreshLabel,
     freshness: FRESHNESS_LABEL[getSyncFreshness(ageHours)],
     orbitSummary: formatIssOrbitSummary(iss.meanMotion),
   }
 }
 
+async function loadRefreshMeta(
+  loadMeta: () => Promise<IssGpMeta | null>,
+): Promise<IssGpMeta | null> {
+  try {
+    return await loadMeta()
+  } catch {
+    return null
+  }
+}
+
 export function useMissionViewModel(
   loadGp: () => Promise<IssGpData> = fetchIssGp,
+  loadMeta: () => Promise<IssGpMeta | null> = fetchIssGpMeta,
 ): MissionViewState {
   const [catalog, setCatalog] = useState<CatalogSyncView>({ kind: 'loading' })
   const [gp, setGp] = useState<IssGpData | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    loadGp()
-      .then((iss) => {
+    Promise.all([loadGp(), loadRefreshMeta(loadMeta)])
+      .then(([iss, meta]) => {
         if (cancelled) return
-        setCatalog(readyCatalog(iss))
+        setCatalog(readyCatalog(iss, meta))
         setGp(iss)
       })
       .catch((error: unknown) => {
@@ -66,7 +93,7 @@ export function useMissionViewModel(
     return () => {
       cancelled = true
     }
-  }, [loadGp])
+  }, [loadGp, loadMeta])
 
   return {
     title: missionTitle,

@@ -2,6 +2,7 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { IssGpData } from '../../services/celestrak.ts'
+import type { IssGpMeta } from '../../services/issGpMeta.ts'
 import { useMissionViewModel } from './missionViewModel.ts'
 
 const iss: IssGpData = {
@@ -22,9 +23,11 @@ const iss: IssGpData = {
   meanMotionDdot: 0,
 }
 
+const missingMeta = async (): Promise<IssGpMeta | null> => null
+
 describe('useMissionViewModel', () => {
   it('loads the ISS target and catalog sync without mission phases', async () => {
-    const { result } = renderHook(() => useMissionViewModel(async () => iss))
+    const { result } = renderHook(() => useMissionViewModel(async () => iss, missingMeta))
 
     expect(result.current.title).toBe('Orbital View')
     expect(result.current.targetLabel).toBe('ISS (ZARYA) · NORAD 25544')
@@ -42,7 +45,8 @@ describe('useMissionViewModel', () => {
     })
     expect(result.current.catalog).toEqual(
       expect.objectContaining({
-        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        ageLabel: expect.stringMatching(/^CelesTrak data: .+ old$/),
+        refreshLabel: null,
         freshness: expect.stringMatching(/^(Current|Aging|Stale)$/),
       }),
     )
@@ -56,13 +60,63 @@ describe('useMissionViewModel', () => {
       ...iss,
       epoch: new Date(Date.now() - 12.3 * 60 * 60 * 1000).toISOString(),
     }
-    const { result } = renderHook(() => useMissionViewModel(async () => recentIss))
+    const { result } = renderHook(() => useMissionViewModel(async () => recentIss, missingMeta))
 
     await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
     expect(result.current.catalog).toEqual(
       expect.objectContaining({
-        ageLabel: expect.stringMatching(/^Orbit data: .+ old$/),
+        ageLabel: expect.stringMatching(/^CelesTrak data: .+ old$/),
         freshness: 'Current',
+      }),
+    )
+  })
+
+  it('shows last refresh age from metadata alongside CelesTrak orbital age', async () => {
+    const recentIss = {
+      ...iss,
+      epoch: new Date(Date.now() - 19.3 * 60 * 60 * 1000).toISOString(),
+    }
+    const meta: IssGpMeta = {
+      syncedAt: new Date(Date.now() - 1.3 * 60 * 60 * 1000).toISOString(),
+    }
+    const { result } = renderHook(() =>
+      useMissionViewModel(async () => recentIss, async () => meta),
+    )
+
+    await waitFor(() => expect(result.current.catalog.kind).toBe('ready'))
+    expect(result.current.catalog).toEqual(
+      expect.objectContaining({
+        refreshLabel: expect.stringMatching(/^Last refresh: .+ ago$/),
+        ageLabel: expect.stringMatching(/^CelesTrak data: .+ old$/),
+        freshness: 'Current',
+      }),
+    )
+  })
+
+  it('keeps tracking ready when metadata is missing or the metadata load fails', async () => {
+    const { result: missing } = renderHook(() =>
+      useMissionViewModel(async () => iss, missingMeta),
+    )
+    await waitFor(() => expect(missing.current.catalog.kind).toBe('ready'))
+    expect(missing.current.gp).toEqual(iss)
+    expect(missing.current.catalog).toEqual(
+      expect.objectContaining({
+        refreshLabel: null,
+        ageLabel: expect.stringMatching(/^CelesTrak data: .+ old$/),
+      }),
+    )
+
+    const { result: failed } = renderHook(() =>
+      useMissionViewModel(async () => iss, async () => {
+        throw new Error('metadata unavailable')
+      }),
+    )
+    await waitFor(() => expect(failed.current.catalog.kind).toBe('ready'))
+    expect(failed.current.gp).toEqual(iss)
+    expect(failed.current.catalog).toEqual(
+      expect.objectContaining({
+        refreshLabel: null,
+        freshness: expect.stringMatching(/^(Current|Aging|Stale)$/),
       }),
     )
   })
@@ -71,7 +125,7 @@ describe('useMissionViewModel', () => {
     const { result } = renderHook(() =>
       useMissionViewModel(async () => {
         throw new Error('Catalog sync failed')
-      }),
+      }, missingMeta),
     )
 
     await waitFor(() => expect(result.current.catalog.kind).toBe('error'))

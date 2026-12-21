@@ -559,7 +559,8 @@ describe('GlobeView recenter', () => {
           <CatalogSync
             catalog={{
               kind: 'ready',
-              ageLabel: 'Orbit data: 10.9h old',
+              ageLabel: 'CelesTrak data: 10.9h old',
+              refreshLabel: 'Last refresh: 1.3h ago',
               freshness: 'Valid',
               orbitSummary: 'ISS orbit: ~93 min (~15.5/day)',
             }}

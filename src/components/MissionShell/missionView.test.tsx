@@ -4,6 +4,7 @@ import { issIdentity } from '../Objects/Iss/issModel.ts'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IssGpData } from '../../services/celestrak.ts'
+import type { IssGpMeta } from '../../services/issGpMeta.ts'
 import { MissionView } from './missionView.tsx'
 import { useMissionViewModel } from './missionViewModel.ts'
 
@@ -38,8 +39,14 @@ afterEach(() => {
   cleanup()
 })
 
-function Shell({ loadGp }: { loadGp: () => Promise<IssGpData> }) {
-  const mission = useMissionViewModel(loadGp)
+function Shell({
+  loadGp,
+  loadMeta = async () => null,
+}: {
+  loadGp: () => Promise<IssGpData>
+  loadMeta?: () => Promise<IssGpMeta | null>
+}) {
+  const mission = useMissionViewModel(loadGp, loadMeta)
   return <MissionView mission={mission} />
 }
 
@@ -71,7 +78,8 @@ describe('MissionView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
     expect(screen.getByText('CelesTrak · every 6h')).toBeTruthy()
-    expect(screen.getByText(/^Orbit data: .+ old$/)).toBeTruthy()
+    expect(screen.getByText(/^CelesTrak data: .+ old$/)).toBeTruthy()
+    expect(screen.queryByText(/^Last refresh:/)).toBeNull()
     expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
     expect(
       screen.getByText(
@@ -138,10 +146,37 @@ describe('MissionView', () => {
       expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Current')
     })
     fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
-    expect(screen.getByText(/^Orbit data: .+ old$/)).toBeTruthy()
+    expect(screen.getByText(/^CelesTrak data: .+ old$/)).toBeTruthy()
     expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
     expect(screen.queryByText('Valid')).toBeNull()
     expect(screen.queryByText('Aging')).toBeNull()
     expect(screen.queryByText('Fresh')).toBeNull()
+  })
+
+  it('shows last refresh time and CelesTrak data age together in the catalog popover', async () => {
+    const recentIss = {
+      ...iss,
+      epoch: new Date(Date.now() - 19.3 * 60 * 60 * 1000).toISOString(),
+    }
+    render(
+      <Shell
+        loadGp={async () => recentIss}
+        loadMeta={async () => ({
+          syncedAt: new Date(Date.now() - 1.3 * 60 * 60 * 1000).toISOString(),
+        })}
+      />,
+    )
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Current')
+    })
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).not.toMatch(
+      /Last refresh|CelesTrak data/,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
+    expect(screen.getByText(/^Last refresh: .+ ago$/)).toBeTruthy()
+    expect(screen.getByText(/^CelesTrak data: .+ old$/)).toBeTruthy()
+    expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
   })
 })

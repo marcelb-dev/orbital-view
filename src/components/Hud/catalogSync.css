@@ -69,6 +69,7 @@
   white-space: nowrap;
 }
 
+.sync__refresh,
 .sync__meta,
 .sync__orbit,
 .sync__note,
@@ -76,13 +77,17 @@
   margin: 10px 0 0;
 }
 
+.sync__refresh,
+.sync__meta {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .sync__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
   align-items: center;
-  color: var(--muted);
-  font-size: 13px;
 }
 
 .sync__orbit,
