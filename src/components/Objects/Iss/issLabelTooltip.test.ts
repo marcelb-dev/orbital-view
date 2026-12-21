@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { TOOLTIP_LINGER_MS } from '../../Hud/objectNameTooltip.ts'
+import { TOOLTIP_LINGER_MS } from '../../Hud/model/objectNameTooltip.ts'
 import { createIssLabelElement } from './issMarker.ts'
 import { issIdentity } from './issModel.ts'
 

@@ -1,8 +1,8 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { CatalogSyncView } from '../MissionShell/missionViewModel.ts'
-import { CatalogSync } from './catalogSync.tsx'
+import type { CatalogSyncView } from '../../MissionShell/missionViewModel.ts'
+import { CatalogSync } from './CatalogSync.tsx'
 
 const ready: CatalogSyncView = {
   kind: 'ready',

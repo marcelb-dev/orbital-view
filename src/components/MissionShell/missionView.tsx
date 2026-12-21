@@ -1,6 +1,5 @@
 import { GlobeView } from '../Globe/index.ts'
-import { CatalogSync } from '../Hud/catalogSync.tsx'
-import { ObjectName } from '../Hud/objectName.tsx'
+import { CatalogSync, ObjectName } from '../Hud/index.ts'
 import type { MissionViewState } from './missionViewModel.ts'
 import './missionView.css'
 

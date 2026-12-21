@@ -17,7 +17,7 @@ import {
   setTrajectoryArrowOpacity,
   updateTrajectoryArrow,
 } from '../../Objects/Iss/trajectoryArrowMesh.ts'
-import { GithubLink } from '../../Hud/githubLink.tsx'
+import { GithubLink } from '../../Hud/index.ts'
 import { bindCameraRoll, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
 import { EARTH_RADIUS_KM, formatIssSpeed } from '../model/globeModel.ts'
 import { useGlobeViewModel, type GlobeViewModel } from '../viewmodel/globeViewModel.ts'

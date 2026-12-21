@@ -1,4 +1,4 @@
-import './githubLink.css'
+import './GithubLink.css'
 
 const GITHUB_HREF = 'https://github.com/marcelb-dev/orbital-view'
 
