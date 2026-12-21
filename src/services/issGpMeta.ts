@@ -33,13 +33,3 @@ export function parseIssGpMeta(raw: string): IssGpMeta {
 export function getRefreshAgeHours(syncedAt: string, now = new Date()): number {
   return (now.getTime() - syncedAtToMs(syncedAt)) / (60 * 60 * 1000)
 }
-
-export async function fetchIssGpMeta(): Promise<IssGpMeta | null> {
-  try {
-    const response = await fetch(`${import.meta.env.BASE_URL}data/iss-gp-meta.json`)
-    if (!response.ok) return null
-    return parseIssGpMeta(await response.text())
-  } catch {
-    return null
-  }
-}
