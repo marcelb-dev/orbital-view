@@ -85,9 +85,3 @@ export function getSyncFreshness(ageHours: number): 'fresh' | 'aging' | 'stale' 
   if (ageHours <= AGING_MAX_HOURS) return 'aging'
   return 'stale'
 }
-
-export async function fetchIssGp(): Promise<IssGpData> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/iss-gp.csv`)
-  if (!response.ok) throw new Error(`ISS GP request failed: ${response.status}`)
-  return parseIssGpCsv(await response.text())
-}

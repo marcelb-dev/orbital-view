@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import {
-  fetchIssGp,
   getElementAgeHours,
   getSyncFreshness,
   type IssGpData,
 } from '../../services/celestrak.ts'
-import { fetchIssGpMeta, getRefreshAgeHours, type IssGpMeta } from '../../services/issGpMeta.ts'
+import { fetchIssGp, fetchIssGpMeta } from '../../services/issGpCatalog.ts'
+import { getRefreshAgeHours, type IssGpMeta } from '../../services/issGpMeta.ts'
 import {
   formatIssOrbitSummary,
   formatRefreshAge,
