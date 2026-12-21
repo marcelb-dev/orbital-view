@@ -9,8 +9,8 @@ import {
   trajectoryArrowLook,
   updateTrajectoryArrow,
 } from './trajectoryArrowMesh.ts'
-import type { TrajectoryArrowPose } from '../../../services/trajectoryArrow.ts'
-import { issLook } from './issModel.ts'
+import type { TrajectoryArrowPose } from '../../../../services/trajectoryArrow.ts'
+import { issLook } from '../model/issModel.ts'
 
 const pose: TrajectoryArrowPose = {
   lat: 12.5,

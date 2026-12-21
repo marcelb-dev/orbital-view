@@ -12,7 +12,7 @@ import {
   updateIssObject,
   type IssGltfLoader,
 } from './issMesh.ts'
-import { ISS_TARGET_SIZE, issLook } from './issModel.ts'
+import { ISS_TARGET_SIZE, issLook } from '../model/issModel.ts'
 
 function stationScene(): Group {
   const scene = new Group()

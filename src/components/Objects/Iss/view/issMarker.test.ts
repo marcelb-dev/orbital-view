@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { GlobeInstance } from 'globe.gl'
-import type { IssPosition } from '../../../services/orbit/orbitModel.ts'
+import type { IssPosition } from '../../../../services/orbit/orbitModel.ts'
 import {
   applyIssLook,
   createIssLabelElement,
@@ -13,7 +13,7 @@ import {
   resetIssRingDatum,
 } from './issMarker.ts'
 import { disposeIssResources } from './issMesh.ts'
-import { issIdentity, issLook, issModelUrl } from './issModel.ts'
+import { issIdentity, issLook, issModelUrl } from '../model/issModel.ts'
 
 vi.mock('./issMesh.ts', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./issMesh.ts')>()

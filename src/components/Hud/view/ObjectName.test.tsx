@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { issIdentity } from '../../Objects/Iss/issModel.ts'
+import { issIdentity } from '../../Objects/Iss/index.ts'
 import { ObjectName } from './ObjectName.tsx'
 
 afterEach(() => {

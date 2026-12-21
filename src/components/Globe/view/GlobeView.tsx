@@ -8,15 +8,15 @@ import {
   issHtmlElementsData,
   issLayerData,
   issRingsData,
-} from '../../Objects/Iss/issMarker.ts'
-import { disposeIssResources } from '../../Objects/Iss/issMesh.ts'
+} from '../../Objects/Iss/view/issMarker.ts'
+import { disposeIssResources } from '../../Objects/Iss/view/issMesh.ts'
 import {
   disposeTrajectoryArrow,
   createTrajectoryArrow,
   hideTrajectoryArrow,
   setTrajectoryArrowOpacity,
   updateTrajectoryArrow,
-} from '../../Objects/Iss/trajectoryArrowMesh.ts'
+} from '../../Objects/Iss/view/trajectoryArrowMesh.ts'
 import { GithubLink } from '../../Hud/index.ts'
 import { bindCameraRoll, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
 import { EARTH_RADIUS_KM, formatIssSpeed } from '../model/globeModel.ts'

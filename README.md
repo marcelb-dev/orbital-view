@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` composes MissionShell through its feature entry point. Globe, HUD, and MissionShell are grouped under `src/components/` by model, view-model, and view; each feature's `index.ts` exports its public entry points. ISS can follow the same layer structure in a separate change. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` composes MissionShell through its feature entry point. Globe, HUD, MissionShell, and ISS group code by model, view-model, and view where those layers apply; ISS keeps its Three.js renderers in `view/` and does not need a viewmodel. Each feature's `index.ts` exports its public entry points. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 

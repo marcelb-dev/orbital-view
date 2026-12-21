@@ -9,8 +9,8 @@ import {
   Vector3,
   type Object3D,
 } from 'three'
-import { EARTH_RADIUS_KM, type TrajectoryArrowPose } from '../../../services/trajectoryArrow.ts'
-import { issLook } from './issModel.ts'
+import { EARTH_RADIUS_KM, type TrajectoryArrowPose } from '../../../../services/trajectoryArrow.ts'
+import { issLook } from '../model/issModel.ts'
 
 export const trajectoryArrowLook = {
   color: issLook.ringColor,

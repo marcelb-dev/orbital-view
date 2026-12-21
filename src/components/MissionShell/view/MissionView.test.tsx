@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { issIdentity } from '../../Objects/Iss/issModel.ts'
+import { issIdentity } from '../../Objects/Iss/index.ts'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IssGpData } from '../../../services/celestrak.ts'
