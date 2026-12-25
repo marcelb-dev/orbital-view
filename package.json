@@ -2,6 +2,7 @@
   "name": "orbital-view",
   "private": true,
   "version": "0.0.0",
+  "description": "Real-time 3D tracker for the International Space Station.",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -1,20 +1,20 @@
-# orbital-view
+# Orbital View
 
-[![Deploy to GitHub Pages](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml)
+[![CI](https://github.com/marcelb-dev/orbital-view/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcelb-dev/orbital-view/actions/workflows/ci.yml)
 
-Real-time 3D satellite tracker for the International Space Station.
+Real-time 3D tracker for the International Space Station.
 
 **[Live demo](https://marcelb-dev.github.io/orbital-view/)**
 
-![Orbital View — live 3D ISS tracker](public/og-preview.png)
+![Orbital View globe with the ISS and its trajectory](docs/hero.png)
 
 The client is React and TypeScript. It loads the ISS general-perturbations (GP) element set, propagates that set with SGP4, and draws the station on a 3D Earth that fills the browser viewport, with a floating catalog panel for the title, lock-on control, live telemetry, and catalog sync.
 
 ## Highlights
 
-- **Zero-cost data pipeline.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) syncs CelesTrak GP elements on a six-hour schedule and publishes them to GitHub Pages. This repository deploys the static app to GitHub Pages.
-- **Real-time 3D orbital view.** Three.js, three-globe, and satellite.js SGP4 propagate the live ISS state and draw it on a WebGL globe.
-- **Tested TypeScript + React.** Strict TypeScript, a Vitest unit suite, ESLint, CI checks on pull requests, and a graceful WebGL fallback.
+- **GP CSV orbit propagation.** The app parses the ISS CelesTrak GP CSV, builds a satellite.js `SatRec` with `json2satrec`, and samples SGP4 latitude, longitude, altitude, and speed once a second.
+- **Separate data pipeline, bundled fallback.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) refreshes the CelesTrak GP CSV every 6 hours. If that feed fails, times out, or is invalid, the app uses the snapshot in `public/data`. Catalog sync shows a Current / Aging / Stale badge from the element-set `EPOCH`.
+- **Touch gestures and tests.** A one-finger drag moves the globe, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, status bar freshness, and globe controls.
 
 ## CelesTrak
 
@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` composes MissionShell through its feature entry point. Globe, HUD, MissionShell, and ISS group code by model, view-model, and view where those layers apply; ISS keeps its Three.js renderers in `view/` and does not need a viewmodel. Each feature's `index.ts` exports its public entry points. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` composes MissionShell through its feature entry point. Globe, the status bar, MissionShell, and ISS are grouped under `src/components/` by model, view-model, and view where those layers apply. ISS keeps its identity and presentation data in `model/` and its Three.js renderers, label styles, and tests in `view/`, with no view-model layer because it has no UI state of its own. Each feature's `index.ts` exports its public entry points. Data loading/parsing is under `src/services/`, and the reusable orbit calculations stay in `src/services/orbit/`, separate from the ISS component folders. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 
