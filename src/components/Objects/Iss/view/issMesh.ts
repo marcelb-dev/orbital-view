@@ -10,7 +10,7 @@ import {
   type Object3D,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { ISS_TARGET_SIZE, issLook, issModelUrl } from './issModel.ts'
+import { ISS_TARGET_SIZE, issLook, issModelUrl } from '../model/issModel.ts'
 
 const Y_UP = new Vector3(0, 1, 0)
 

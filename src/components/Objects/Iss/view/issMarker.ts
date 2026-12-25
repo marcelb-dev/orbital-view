@@ -1,11 +1,11 @@
 import type { GlobeInstance } from 'globe.gl'
 import type { Object3D } from 'three'
-import type { IssPosition } from '../../../services/orbit/orbitModel.ts'
-import { bindObjectNameTooltip } from '../../Hud/model/objectNameTooltip.ts'
+import type { IssPosition } from '../../../../services/orbit/orbitModel.ts'
+import { bindObjectNameTooltip } from '../../../Hud/model/objectNameTooltip.ts'
 import { createIssObject, ensureIssModelLoaded, updateIssObject } from './issMesh.ts'
-import { issIdentity, issLook, type IssMarker } from './issModel.ts'
+import { issIdentity, issLook, type IssMarker } from '../model/issModel.ts'
 import './issLabel.css'
-import '../../Hud/view/ObjectNameTooltip.css'
+import '../../../Hud/view/ObjectNameTooltip.css'
 
 const EARTH_RADIUS_KM = 6371
 
