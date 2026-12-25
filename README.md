@@ -1,6 +1,6 @@
 # Orbital View
 
-[![Deploy to GitHub Pages](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/marcelb-dev/orbital-view/actions/workflows/deploy-pages.yml)
+[![CI](https://github.com/marcelb-dev/orbital-view/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/marcelb-dev/orbital-view/actions/workflows/ci.yml)
 
 Real-time 3D tracker for the International Space Station.
 
@@ -14,7 +14,7 @@ The client is React and TypeScript. It loads the ISS general-perturbations (GP) 
 
 - **GP CSV orbit propagation.** The app parses the ISS CelesTrak GP CSV, builds a satellite.js `SatRec` with `json2satrec`, and samples SGP4 latitude, longitude, altitude, and speed once a second.
 - **Separate data pipeline, bundled fallback.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) refreshes the CelesTrak GP CSV every 6 hours. If that feed fails, times out, or is invalid, the app uses the snapshot in `public/data`. Catalog sync shows a Current / Aging / Stale badge from the element-set `EPOCH`.
-- **Touch gestures and tests.** A one-finger drag moves the globe, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, HUD freshness, and globe controls.
+- **Touch gestures and tests.** A one-finger drag moves the globe, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, status bar freshness, and globe controls.
 
 ## CelesTrak
 
@@ -57,7 +57,7 @@ One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples t
 
 ## Layout
 
-`App.tsx` composes MissionShell through its feature entry point. Globe, HUD, and MissionShell are grouped under `src/components/` by model, view-model, and view; each feature's `index.ts` exports its public entry points. ISS can follow the same layer structure in a separate change. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
+`App.tsx` composes MissionShell through its feature entry point. Globe, the status bar, and MissionShell are grouped under `src/components/` by model, view-model, and view; each feature's `index.ts` exports its public entry points. ISS can follow the same layer structure in a separate change. Data loading/parsing is under `src/services/`, and the reusable orbit calculations remain in `src/services/orbit/` until they move with the ISS feature. `vite.config.ts` sets `base` to `/orbital-view/`.
 
 ## Credits
 
