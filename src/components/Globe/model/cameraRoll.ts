@@ -2,15 +2,15 @@ import type { GlobeInstance } from 'globe.gl'
 import { Quaternion, Vector3, type Camera } from 'three'
 import {
   applyNorthUp,
-  applyTrackballDrag,
   applyTrackballRotation,
   applyViewAxisRoll,
-  decayTrackballDelta,
+  consumeDampedMotion,
   easeTowardNorthUp,
   rollAngleFromDrag,
-  trackballDeltaSpent,
-  TRACKBALL_DAMPING,
-  type TrackballDelta,
+  trackballAngles,
+  trackballMotionSpent,
+  trackballSmoothAlpha,
+  type TrackballMotion,
 } from './trackball.ts'
 
 const WORLD_UP = new Vector3(0, 1, 0)
@@ -45,9 +45,13 @@ interface TrackballSession {
   rolling: boolean
   lastX: number
   lastY: number
-  inertia: TrackballDelta
+  pending: TrackballMotion
   pointers: number
   northUp: NorthUpReset | null
+}
+
+function emptyMotion(): TrackballMotion {
+  return { yaw: 0, pitch: 0, roll: 0 }
 }
 
 const sessions = new WeakMap<Camera, TrackballSession>()
@@ -97,7 +101,7 @@ function sessionFor(camera: Camera): TrackballSession {
     rolling: false,
     lastX: 0,
     lastY: 0,
-    inertia: { yaw: 0, pitch: 0 },
+    pending: emptyMotion(),
     pointers: 0,
     northUp: null,
   }
@@ -108,7 +112,7 @@ function sessionFor(camera: Camera): TrackballSession {
 export function cancelTrackballInertia(camera: Camera): void {
   const session = sessions.get(camera)
   if (!session) return
-  session.inertia = { yaw: 0, pitch: 0 }
+  session.pending = emptyMotion()
 }
 
 export function cancelNorthUpReset(camera: Camera): void {
@@ -119,7 +123,7 @@ export function cancelNorthUpReset(camera: Camera): void {
 
 export function beginNorthUpReset(camera: Camera, durationMs: number, now = performance.now()): void {
   const session = sessionFor(camera)
-  session.inertia = { yaw: 0, pitch: 0 }
+  session.pending = emptyMotion()
   if (durationMs <= 0) {
     session.northUp = null
     applyNorthUp(camera)
@@ -141,8 +145,25 @@ export function advanceNorthUpReset(camera: Camera, now: number): void {
 }
 
 export function applyTrackballTwist(camera: Camera, angle: number): void {
-  cancelTrackballInertia(camera)
-  applyViewAxisRoll(camera, angle)
+  const session = sessionFor(camera)
+  session.pending.yaw = 0
+  session.pending.pitch = 0
+  session.pending.roll += angle
+}
+
+function applyPendingTrackballMotion(
+  camera: Camera,
+  session: TrackballSession,
+  deltaTime?: number | null,
+): void {
+  if (session.northUp || trackballMotionSpent(session.pending)) return
+  const { applied, remaining } = consumeDampedMotion(
+    session.pending,
+    trackballSmoothAlpha(deltaTime),
+  )
+  applyTrackballRotation(camera, applied.yaw, applied.pitch)
+  applyViewAxisRoll(camera, applied.roll)
+  session.pending = trackballMotionSpent(remaining) ? emptyMotion() : remaining
 }
 
 function preserveTrackballPose(camera: Camera, distance: number): void {
@@ -173,11 +194,7 @@ export function bindGlobeTrackball(globe: GlobeInstance): () => void {
 
   const originalUpdate = controls.update.bind(controls)
   controls.update = ((deltaTime?: number | null) => {
-    if (!session.dragging && !trackballDeltaSpent(session.inertia)) {
-      applyTrackballRotation(camera, session.inertia.yaw, session.inertia.pitch)
-      session.inertia = decayTrackballDelta(session.inertia, controls.dampingFactor ?? TRACKBALL_DAMPING)
-      if (trackballDeltaSpent(session.inertia)) session.inertia = { yaw: 0, pitch: 0 }
-    }
+    applyPendingTrackballMotion(camera, session, deltaTime)
 
     _savedPosition.copy(camera.position)
     _savedUp.copy(camera.up)
@@ -192,7 +209,7 @@ export function bindGlobeTrackball(globe: GlobeInstance): () => void {
 
   const onPointerDown = (event: PointerEvent) => {
     session.pointers += 1
-    session.inertia = { yaw: 0, pitch: 0 }
+    session.pending = emptyMotion()
     session.northUp = null
     if (session.pointers !== 1) {
       session.dragging = false
@@ -212,11 +229,13 @@ export function bindGlobeTrackball(globe: GlobeInstance): () => void {
     session.lastX = event.clientX
     session.lastY = event.clientY
     if (session.rolling) {
-      applyViewAxisRoll(camera, rollAngleFromDrag(dx, viewHeight(), rotateSpeed()))
+      session.pending.roll += rollAngleFromDrag(dx, viewHeight(), rotateSpeed())
       return
     }
     if (!session.dragging) return
-    session.inertia = applyTrackballDrag(camera, dx, dy, viewHeight(), rotateSpeed())
+    const delta = trackballAngles(dx, dy, viewHeight(), rotateSpeed())
+    session.pending.yaw += delta.yaw
+    session.pending.pitch += delta.pitch
   }
 
   const onPointerUp = () => {

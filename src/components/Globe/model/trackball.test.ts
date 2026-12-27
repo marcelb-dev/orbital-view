@@ -7,10 +7,16 @@ import {
   applyTrackballRotation,
   applyViewAxisRoll,
   cameraIsCentered,
+  consumeDampedMotion,
   decayTrackballDelta,
   easeTowardNorthUp,
   rollAngleFromDrag,
+  TRACKBALL_DAMPING,
+  TRACKBALL_FRAME_DT,
+  TRACKBALL_MAX_DT,
   trackballAngles,
+  trackballDeltaTime,
+  trackballSmoothAlpha,
 } from './trackball.ts'
 
 const VIEW_HEIGHT = 400
@@ -155,5 +161,40 @@ describe('decayTrackballDelta', () => {
     const decayed = decayTrackballDelta({ yaw: 0.2, pitch: -0.1 }, 0.1)
     expect(decayed.yaw).toBeCloseTo(0.18, 10)
     expect(decayed.pitch).toBeCloseTo(-0.09, 10)
+  })
+})
+
+describe('trackball smoothing', () => {
+  it('falls back to a 60 Hz step when deltaTime is omitted or invalid', () => {
+    expect(trackballDeltaTime()).toBe(TRACKBALL_FRAME_DT)
+    expect(trackballDeltaTime(null)).toBe(TRACKBALL_FRAME_DT)
+    expect(trackballDeltaTime(0)).toBe(TRACKBALL_FRAME_DT)
+    expect(trackballDeltaTime(-0.2)).toBe(TRACKBALL_FRAME_DT)
+    expect(trackballDeltaTime(Number.NaN)).toBe(TRACKBALL_FRAME_DT)
+  })
+
+  it('clamps a long hitch so one update cannot dump the whole pending turn', () => {
+    expect(trackballDeltaTime(1)).toBe(TRACKBALL_MAX_DT)
+    expect(trackballSmoothAlpha(1)).toBeCloseTo(trackballSmoothAlpha(TRACKBALL_MAX_DT), 10)
+    expect(trackballSmoothAlpha(1)).toBeLessThan(1)
+  })
+
+  it('matches OrbitControls-style damping at 60 Hz and stays frame-rate independent', () => {
+    expect(trackballSmoothAlpha(TRACKBALL_FRAME_DT)).toBeCloseTo(TRACKBALL_DAMPING, 10)
+    const half = trackballSmoothAlpha(TRACKBALL_FRAME_DT / 2)
+    const full = trackballSmoothAlpha(TRACKBALL_FRAME_DT)
+    const remainAfterTwoHalves = (1 - half) * (1 - half)
+    expect(remainAfterTwoHalves).toBeCloseTo(1 - full, 10)
+  })
+
+  it('consumes only a damped fraction of yaw, pitch, and roll', () => {
+    const pending = { yaw: 0.4, pitch: -0.2, roll: 0.3 }
+    const { applied, remaining } = consumeDampedMotion(pending, TRACKBALL_DAMPING)
+    expect(applied.yaw).toBeCloseTo(0.04, 10)
+    expect(applied.pitch).toBeCloseTo(-0.02, 10)
+    expect(applied.roll).toBeCloseTo(0.03, 10)
+    expect(remaining.yaw).toBeCloseTo(0.36, 10)
+    expect(remaining.pitch).toBeCloseTo(-0.18, 10)
+    expect(remaining.roll).toBeCloseTo(0.27, 10)
   })
 })
