@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import Globe, { type GlobeInstance } from 'globe.gl'
 import type { IssGpData } from '../../../services/celestrak.ts'
-import type { IssPosition, TrackPoint } from '../../../services/orbit/orbitModel.ts'
+import type { IssPosition } from '../../../services/orbit/orbitModel.ts'
 import { computeTrajectoryArrowPose, trajectoryPulsePhase } from '../../../services/trajectoryArrow.ts'
 import {
   applyIssLook,
@@ -18,8 +18,9 @@ import {
   updateTrajectoryArrow,
 } from '../../Objects/Iss/view/trajectoryArrowMesh.ts'
 import { GithubLink } from '../../Hud/index.ts'
+import { OrbitTrailView, useOrbitTrailViewModel } from '../../OrbitTrail/index.ts'
 import { bindCameraRoll, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
-import { EARTH_RADIUS_KM, formatIssSpeed } from '../model/globeModel.ts'
+import { EARTH_RADIUS_KM, formatIssSpeed, type GlobePath } from '../model/globeModel.ts'
 import { useGlobeViewModel, type GlobeViewModel } from '../viewmodel/globeViewModel.ts'
 import { GlobeControls } from './GlobeControls.tsx'
 import './GlobeView.css'
@@ -72,14 +73,24 @@ function mountGlobe(host: HTMLDivElement): GlobeInstance {
     .pathPointLat('lat')
     .pathPointLng('lng')
     .pathPointAlt('alt')
-    .pathColor(() => '#d8fff6')
-    .pathStroke(2.5)
+    .pathColor((path: object) => globePathColor(path))
+    .pathStroke((path: object) => globePathStroke(path))
     .pathTransitionDuration(0)
 }
 
-function pathData(track: readonly TrackPoint[][]) {
+function globePathColor(path: object): string {
+  return 'color' in path && typeof path.color === 'string' ? path.color : '#d8fff6'
+}
+
+function globePathStroke(path: object): number {
+  return 'stroke' in path && typeof path.stroke === 'number' ? path.stroke : 2.5
+}
+
+function pathData(track: readonly GlobePath[]) {
   return track.map((segment) => ({
-    points: segment.map((point) => ({
+    color: segment.color,
+    stroke: segment.stroke,
+    points: segment.points.map((point) => ({
       lat: point.lat,
       lng: point.lng,
       alt: point.altitudeKm / EARTH_RADIUS_KM,
@@ -173,7 +184,8 @@ export function GlobeView({
   catalog?: ReactNode
   reloadPage?: () => void
 }) {
-  const model = useGlobeViewModel(gp)
+  const trail = useOrbitTrailViewModel()
+  const model = useGlobeViewModel(gp, trail.enabled)
   const {
     position,
     marker,
@@ -327,6 +339,7 @@ export function GlobeView({
             )}
           </p>
           {catalog}
+          <OrbitTrailView trail={trail} disabled={!position} />
         </div>
       </div>
     </section>

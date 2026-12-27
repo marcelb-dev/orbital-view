@@ -60,6 +60,9 @@ describe('GlobeView', () => {
       'disabled',
       true,
     )
+    expect(
+      screen.getByRole('switch', { name: 'Show the last 10 orbits and the upcoming path' }),
+    ).toHaveProperty('disabled', true)
   })
 
   it('renders telemetry and passes control actions to the view-model', () => {
@@ -87,6 +90,13 @@ describe('GlobeView', () => {
     expect(viewModel.toggleLock).toHaveBeenCalledOnce()
     expect(viewModel.recenterOnIss).toHaveBeenCalledOnce()
     expect(reloadPage).toHaveBeenCalledOnce()
+
+    const trail = screen.getByRole('switch', {
+      name: 'Show the last 10 orbits and the upcoming path',
+    })
+    expect(trail.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(trail)
+    expect(trail.getAttribute('aria-checked')).toBe('true')
   })
 
   it('shows the GitHub project link in the HUD', () => {
