@@ -16,9 +16,29 @@ export const TRACKBALL_TURN = Math.PI * 2
 
 export const TRACKBALL_DAMPING = 0.1
 
+/** Fallback frame step when `controls.update` is called without a delta. */
+export const TRACKBALL_FRAME_DT = 1 / 60
+
+/** Cap a long frame so a hitch cannot dump the entire pending turn at once. */
+export const TRACKBALL_MAX_DT = 0.1
+
+/**
+ * Exponential rate that consumes `TRACKBALL_DAMPING` of the pending turn in one
+ * 60 Hz frame, matching damped OrbitControls without depending on frame rate.
+ */
+export const TRACKBALL_SMOOTHING_RATE = -Math.log(1 - TRACKBALL_DAMPING) / TRACKBALL_FRAME_DT
+
+export const TRACKBALL_DELTA_EPSILON = 1e-5
+
 export interface TrackballDelta {
   yaw: number
   pitch: number
+}
+
+export interface TrackballMotion {
+  yaw: number
+  pitch: number
+  roll: number
 }
 
 export function trackballAngles(
@@ -108,7 +128,48 @@ export function decayTrackballDelta(delta: TrackballDelta, damping = TRACKBALL_D
 }
 
 export function trackballDeltaSpent(delta: TrackballDelta): boolean {
-  return Math.abs(delta.yaw) < 1e-5 && Math.abs(delta.pitch) < 1e-5
+  return Math.abs(delta.yaw) < TRACKBALL_DELTA_EPSILON && Math.abs(delta.pitch) < TRACKBALL_DELTA_EPSILON
+}
+
+export function trackballMotionSpent(motion: TrackballMotion): boolean {
+  return trackballDeltaSpent(motion) && Math.abs(motion.roll) < TRACKBALL_DELTA_EPSILON
+}
+
+/** Clamp `deltaTime` from the render loop, with a 60 Hz fallback when it is omitted. */
+export function trackballDeltaTime(deltaTime?: number | null): number {
+  if (typeof deltaTime !== 'number' || !Number.isFinite(deltaTime) || deltaTime <= 0) {
+    return TRACKBALL_FRAME_DT
+  }
+  return Math.min(deltaTime, TRACKBALL_MAX_DT)
+}
+
+/** Frame-rate independent fraction of pending motion to apply this update. */
+export function trackballSmoothAlpha(
+  deltaTime?: number | null,
+  rate = TRACKBALL_SMOOTHING_RATE,
+): number {
+  return 1 - Math.exp(-rate * trackballDeltaTime(deltaTime))
+}
+
+export function consumeDampedAngle(
+  pending: number,
+  alpha: number,
+): { applied: number; remaining: number } {
+  const applied = pending * alpha
+  return { applied, remaining: pending - applied }
+}
+
+export function consumeDampedMotion(
+  pending: TrackballMotion,
+  alpha: number,
+): { applied: TrackballMotion; remaining: TrackballMotion } {
+  const yaw = consumeDampedAngle(pending.yaw, alpha)
+  const pitch = consumeDampedAngle(pending.pitch, alpha)
+  const roll = consumeDampedAngle(pending.roll, alpha)
+  return {
+    applied: { yaw: yaw.applied, pitch: pitch.applied, roll: roll.applied },
+    remaining: { yaw: yaw.remaining, pitch: pitch.remaining, roll: roll.remaining },
+  }
 }
 
 export function northUpQuaternion(camera: Camera, target = _to): Quaternion {
