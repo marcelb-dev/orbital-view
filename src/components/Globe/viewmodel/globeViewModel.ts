@@ -35,9 +35,16 @@ import {
 import {
   accumulateTwist,
   fingerAngle,
-  northUpRoll,
   twistRollDelta,
 } from '../model/twistGesture.ts'
+import {
+  advanceNorthUpReset,
+  applyTrackballTwist,
+  beginNorthUpReset,
+  cancelNorthUpReset,
+  isGlobeCamera,
+  measureCameraRoll,
+} from '../model/cameraRoll.ts'
 import { isWebGlAvailable } from '../model/webgl.ts'
 
 function touchPair(pointers: Map<number, PointerSample>): [PointerSample, PointerSample] | null {
@@ -87,7 +94,6 @@ export function useGlobeViewModel(
   const dragOrigin = useRef<PointerSample | null>(null)
   const positionRef = useRef<IssPosition | null>(null)
   const rollRef = useRef(0)
-  const rollResetRef = useRef<{ from: number; started: number; duration: number } | null>(null)
   const activePointers = useRef(new Map<number, PointerSample>())
   const twistLastAngle = useRef<number | null>(null)
   const twistAccumulated = useRef(0)
@@ -166,23 +172,20 @@ export function useGlobeViewModel(
   }, [])
 
   const advanceRollReset = useCallback((now: number) => {
-    const reset = rollResetRef.current
-    if (!reset) return
-    rollRef.current = northUpRoll(reset.from, now - reset.started, reset.duration)
-    if (now - reset.started >= reset.duration) rollResetRef.current = null
+    const camera = globeRef.current?.camera()
+    if (!isGlobeCamera(camera)) return
+    advanceNorthUpReset(camera, now)
+    rollRef.current = measureCameraRoll(camera)
   }, [])
 
   function resetRollToNorth(durationMs: number) {
-    if (durationMs <= 0) {
-      rollResetRef.current = null
-      rollRef.current = 0
+    const camera = globeRef.current?.camera()
+    if (isGlobeCamera(camera)) {
+      beginNorthUpReset(camera, durationMs)
+      rollRef.current = durationMs <= 0 ? 0 : measureCameraRoll(camera)
       return
     }
-    rollResetRef.current = {
-      from: rollRef.current,
-      started: performance.now(),
-      duration: durationMs,
-    }
+    rollRef.current = 0
   }
 
   function syncTwistFromPointers() {
@@ -205,18 +208,23 @@ export function useGlobeViewModel(
       angle,
     )
     twistLastAngle.current = angle
-    rollRef.current = twistBaseRoll.current + twistRollDelta(twistAccumulated.current)
+    const nextRoll = twistBaseRoll.current + twistRollDelta(twistAccumulated.current)
+    const delta = nextRoll - rollRef.current
+    rollRef.current = nextRoll
+    const camera = globeRef.current?.camera()
+    if (delta !== 0 && isGlobeCamera(camera)) applyTrackballTwist(camera, delta)
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
     const firstPointer = activePointers.current.size === 0
     activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     interactingRef.current = true
+    const camera = globeRef.current?.camera()
+    if (isGlobeCamera(camera)) cancelNorthUpReset(camera)
     if (firstPointer) {
       draggedRef.current = false
       dragOrigin.current = { x: event.clientX, y: event.clientY }
     } else {
-      rollResetRef.current = null
       draggedRef.current = true
       syncTwistFromPointers()
     }
@@ -228,7 +236,6 @@ export function useGlobeViewModel(
       activePointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
     }
     if (activePointers.current.size >= 2) {
-      rollResetRef.current = null
       draggedRef.current = true
       syncTwistFromPointers()
       return

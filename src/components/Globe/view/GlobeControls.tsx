@@ -1,4 +1,5 @@
-import type { PointerEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
+import { useDismissOnOutsidePointer } from '../../Hud/viewmodel/useDismissOnOutsidePointer.ts'
 
 function keepGlobeGestures(event: PointerEvent<HTMLButtonElement>) {
   event.stopPropagation()
@@ -56,6 +57,29 @@ function RefreshIcon() {
   )
 }
 
+function InfoIcon() {
+  return (
+    <svg
+      className="globe__control-icon"
+      viewBox="0 0 16 16"
+      width="14"
+      height="14"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M8 7.1v4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <circle cx="8" cy="5.05" r="0.85" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function GlobeControls({
   locked,
   disabled,
@@ -80,10 +104,75 @@ export function GlobeControls({
       >
         {locked ? 'Following ISS' : 'Lock on ISS'}
       </button>
+      <ControlsHelpButton />
       <div className="globe__camera-actions">
         <RecenterButton disabled={disabled} onClick={onRecenter} />
         <RefreshButton onReload={onReload} />
       </div>
+    </div>
+  )
+}
+
+export function ControlsHelpButton() {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const panelId = useId()
+  const headingId = useId()
+  const dismiss = useCallback(() => setOpen(false), [])
+
+  useDismissOnOutsidePointer(open, rootRef, dismiss)
+
+  useEffect(() => {
+    if (!open) return
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open])
+
+  return (
+    <div className="globe__help" ref={rootRef}>
+      <button
+        type="button"
+        className="globe__help-toggle"
+        aria-label="Globe controls"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onPointerDown={keepGlobeGestures}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <InfoIcon />
+      </button>
+      {open ? (
+        <section id={panelId} className="globe__help-panel" aria-labelledby={headingId}>
+          <div className="globe__help-head">
+            <h2 id={headingId}>Globe controls</h2>
+            <p>How to move the view</p>
+          </div>
+          <div className="globe__help-group">
+            <h3>Desktop</h3>
+            <ul>
+              <li>Drag to spin freely</li>
+              <li>Right-drag or Shift + drag to roll/twist</li>
+              <li>Scroll to zoom</li>
+            </ul>
+          </div>
+          <div className="globe__help-group">
+            <h3>Touch</h3>
+            <ul>
+              <li>One finger to spin</li>
+              <li>Two fingers to pinch-zoom or twist</li>
+            </ul>
+          </div>
+          <div className="globe__help-group">
+            <h3>Reset</h3>
+            <ul>
+              <li>Recenter or Lock snaps north back to the top</li>
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </div>
   )
 }

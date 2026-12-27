@@ -14,7 +14,7 @@ The client is React and TypeScript. It loads the ISS general-perturbations (GP) 
 
 - **GP CSV orbit propagation.** The app parses the ISS CelesTrak GP CSV, builds a satellite.js `SatRec` with `json2satrec`, and samples SGP4 latitude, longitude, altitude, and speed once a second.
 - **Separate data pipeline, bundled fallback.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) refreshes the CelesTrak GP CSV every 6 hours. If that feed fails, times out, or is invalid, the app uses the snapshot in `public/data`. Catalog sync shows a Current / Aging / Stale badge from the element-set `EPOCH`.
-- **Touch gestures and tests.** A one-finger drag moves the globe, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, status bar freshness, and globe controls.
+- **Trackball controls and tests.** A drag spins the globe freely, desktop roll uses right-drag or Shift-drag, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, status bar freshness, and globe controls.
 
 ## CelesTrak
 
@@ -45,7 +45,7 @@ The Orbit trail switch starts off and keeps that single ring. Turning it on repl
 
 ## Globe
 
-`src/components/Globe/view/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A two-finger twist rolls the view clockwise or counter-clockwise, and a one-finger drag still moves the surface with the finger; Recenter and Lock on ISS ease that roll back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
+`src/components/Globe/view/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A drag spins the globe freely around the screen axes, including over the poles, and a right-drag, Shift-drag, or two-finger twist rolls the view. Recenter and Lock on ISS ease the camera back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. The info button lists these controls. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
 
 ## Commands
 
