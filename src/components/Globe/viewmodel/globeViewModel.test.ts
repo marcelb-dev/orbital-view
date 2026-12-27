@@ -77,7 +77,7 @@ describe('useGlobeViewModel', () => {
     expect(first?.timestampIso).toBe('2026-12-18T12:00:00.000Z')
     expect(first?.altitudeKm).toBeGreaterThan(380)
     expect(first?.altitudeKm).toBeLessThan(460)
-    const track = result.current.track.flat()
+    const track = result.current.track[0]?.points ?? []
     expect(result.current.track).toHaveLength(1)
     expect(track.length).toBeGreaterThan(90)
     expect(track[0]).toEqual({
@@ -101,7 +101,7 @@ describe('useGlobeViewModel', () => {
     for (let minute = 0; minute < 120 && !foundCrossing; minute += 1) {
       vi.setSystemTime(new Date(Date.parse('2026-12-18T12:00:00Z') + minute * 60_000))
       const { result, unmount } = renderHook(() => useGlobeViewModel(gp))
-      const ring = result.current.track[0] ?? []
+      const ring = result.current.track[0]?.points ?? []
       expect(result.current.track).toHaveLength(1)
       for (let index = 1; index < ring.length; index += 1) {
         const prev = ring[index - 1]
@@ -215,6 +215,63 @@ describe('useGlobeViewModel', () => {
     if (!position) throw new Error('missing updated ISS position')
     act(() => result.current.syncCamera(position))
     expect(pointOfView).toHaveBeenCalledWith(followView(position), FOLLOW_MS)
+    unmount()
+  })
+
+  it('keeps the default ring until the extended trail is enabled', () => {
+    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, false))
+    expect(result.current.track).toHaveLength(1)
+    expect(result.current.track[0]?.color).toBe('#d8fff6')
+    unmount()
+  })
+
+  it('draws 3 faded past orbits and 1 future trajectory when the trail is on', () => {
+    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, true, 3, 1))
+    const pastColors = [
+      ...new Set(
+        result.current.track
+          .filter((path) => path.color.startsWith('rgba(216, 255, 246'))
+          .map((path) => path.color),
+      ),
+    ]
+    const future = result.current.track.filter((path) => path.color.startsWith('rgba(230, 177, 90'))
+
+    expect(pastColors).toHaveLength(3)
+    expect(future.length).toBeGreaterThan(0)
+    expect(result.current.track.some((path) => path.points.length > 1)).toBe(true)
+    unmount()
+  })
+
+  it('draws past-only and future-only trails from the selected counts', () => {
+    const pastOnly = renderHook(() => useGlobeViewModel(gp, true, 6, 0))
+    expect(
+      pastOnly.result.current.track.some((path) => path.color.startsWith('rgba(216, 255, 246')),
+    ).toBe(true)
+    expect(
+      pastOnly.result.current.track.some((path) => path.color.startsWith('rgba(230, 177, 90')),
+    ).toBe(false)
+    pastOnly.unmount()
+
+    const futureOnly = renderHook(() => useGlobeViewModel(gp, true, 0, 3))
+    expect(
+      futureOnly.result.current.track.some((path) => path.color.startsWith('rgba(216, 255, 246')),
+    ).toBe(false)
+    expect(
+      [
+        ...new Set(
+          futureOnly.result.current.track
+            .filter((path) => path.color.startsWith('rgba(230, 177, 90'))
+            .map((path) => path.color),
+        ),
+      ],
+    ).toHaveLength(3)
+    futureOnly.unmount()
+  })
+
+  it('returns to the default ring when both past and future counts are off', () => {
+    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, true, 0, 0))
+    expect(result.current.track).toHaveLength(1)
+    expect(result.current.track[0]?.color).toBe('#d8fff6')
     unmount()
   })
 })

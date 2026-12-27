@@ -112,7 +112,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 148px);
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   border-radius: 14px;

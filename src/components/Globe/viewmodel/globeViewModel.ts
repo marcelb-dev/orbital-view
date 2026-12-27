@@ -12,6 +12,7 @@ import type { Group } from 'three'
 import type { IssGpData } from '../../../services/celestrak.ts'
 import type { IssPosition } from '../../../services/orbit/orbitModel.ts'
 import { computeOrbitRing, propagateIssPosition } from '../../../services/orbit/orbitModel.ts'
+import { computeExtendedOrbitTrail } from '../../../services/orbit/orbitTrail.ts'
 import {
   DEFAULT_ALTITUDE,
   FOLLOW_MS,
@@ -25,7 +26,12 @@ import {
   recenterView,
   type PointerSample,
 } from '../model/cameraLock.ts'
-import { issMarkerFromPosition, type GlobeState } from '../model/globeModel.ts'
+import {
+  defaultOrbitPath,
+  globePathsFromTrail,
+  issMarkerFromPosition,
+  type GlobeState,
+} from '../model/globeModel.ts'
 import {
   accumulateTwist,
   fingerAngle,
@@ -62,7 +68,12 @@ export interface GlobeViewModel extends GlobeState {
   advanceRollReset: (now: number) => void
 }
 
-export function useGlobeViewModel(gp: IssGpData | null): GlobeViewModel {
+export function useGlobeViewModel(
+  gp: IssGpData | null,
+  extendedTrail = false,
+  pastOrbits = 3,
+  futureOrbits = 1,
+): GlobeViewModel {
   const [now, setNow] = useState(() => new Date())
   const [locked, setLocked] = useState(false)
   const [webglBlocked, setWebglBlocked] = useState(() => !isWebGlAvailable())
@@ -90,10 +101,13 @@ export function useGlobeViewModel(gp: IssGpData | null): GlobeViewModel {
     () => (position ? issMarkerFromPosition(position) : null),
     [position],
   )
-  const track = useMemo(
-    () => (gp ? [computeOrbitRing(gp, now)] : []),
-    [gp, now],
-  )
+  const track = useMemo(() => {
+    if (!gp) return []
+    if (extendedTrail && (pastOrbits > 0 || futureOrbits > 0)) {
+      return globePathsFromTrail(computeExtendedOrbitTrail(gp, now, pastOrbits, futureOrbits))
+    }
+    return [defaultOrbitPath(computeOrbitRing(gp, now))]
+  }, [extendedTrail, futureOrbits, gp, now, pastOrbits])
 
   const onUnavailable = useCallback(() => {
     setWebglBlocked(true)
