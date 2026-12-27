@@ -1,0 +1,202 @@
+.orbit-trail {
+  position: relative;
+  pointer-events: auto;
+}
+
+.orbit-trail__control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 2px 4px 2px 6px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, #060a10 55%, transparent);
+  color: var(--text);
+}
+
+.orbit-trail__control:hover {
+  border-color: color-mix(in srgb, var(--cyan) 55%, var(--line));
+}
+
+.orbit-trail__control[data-enabled='true'],
+.orbit-trail__control[data-open='true'] {
+  border-color: color-mix(in srgb, var(--cyan) 70%, var(--line));
+  color: var(--cyan);
+}
+
+.orbit-trail__switch-button,
+.orbit-trail__settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 6px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+
+.orbit-trail__switch-button:focus-visible,
+.orbit-trail__settings:focus-visible,
+.orbit-trail__option:focus-within {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+.orbit-trail__switch-button:disabled,
+.orbit-trail__settings:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.orbit-trail__badge {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: inherit;
+}
+
+.orbit-trail__switch {
+  position: relative;
+  width: 26px;
+  height: 14px;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 80%, #060a10);
+}
+
+.orbit-trail__switch-button[aria-checked='true'] .orbit-trail__switch {
+  background: color-mix(in srgb, var(--cyan) 55%, #060a10);
+}
+
+.orbit-trail__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 120ms ease;
+}
+
+.orbit-trail__switch-button[aria-checked='true'] .orbit-trail__thumb {
+  transform: translateX(12px);
+  background: var(--cyan);
+}
+
+.orbit-trail__panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 3;
+  width: min(320px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, #060a10 78%, transparent);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(12px);
+}
+
+.orbit-trail__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.orbit-trail__head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.orbit-trail__head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.orbit-trail__choices {
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.orbit-trail__choices legend {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.orbit-trail__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.orbit-trail__option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 5px 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.orbit-trail__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.orbit-trail__option:has(input:checked) {
+  border-color: color-mix(in srgb, var(--cyan) 70%, var(--line));
+  background: color-mix(in srgb, var(--cyan) 16%, #060a10);
+  color: var(--cyan);
+}
+
+@media (max-width: 640px) {
+  .orbit-trail {
+    position: static;
+  }
+
+  .orbit-trail__switch-button,
+  .orbit-trail__settings {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+
+  .orbit-trail__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .orbit-trail__panel {
+    left: 0;
+    right: 0;
+    width: auto;
+    bottom: calc(100% + 10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-trail__thumb {
+    transition: none;
+  }
+}
