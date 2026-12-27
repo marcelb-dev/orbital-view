@@ -41,7 +41,7 @@ A GP row is a mean orbit at `EPOCH`, not a position. `MEAN_MOTION`, `ECCENTRICIT
 
 One ISS revolution is `1440 / MEAN_MOTION` minutes. `computeOrbitRing` samples that period in the Earth frame at the current time, so the path is a closed 3D ring through the live station. `three-globe` unwraps ±180° before it interpolates, so the ring stays one continuous path. A small gold chevron pulses forward along that ring in the same color as the ISS position ping; its place and heading come from later SGP4 samples in 3D, so the travel direction stays readable through dateline crossings.
 
-The Orbit trail switch starts off and keeps that single ring. Turning it on replaces the ring with the last 10 Earth-fixed revolutions and 1.5 revolutions of future ground track, sampled client-side from the same GP set. Older past orbits fade by opacity, the future path uses the station gold, and tracks split at ±180° so a dateline crossing cannot draw a chord across the globe.
+The Orbit trail switch starts off and keeps that single ring. Turning it on replaces the ring with 3 past Earth-fixed revolutions and 1 future revolution by default. The settings popover can set past and future counts independently to Off, 1, 3, 6, or 10. Older past orbits and later future orbits fade by opacity, the future path uses the station gold, and tracks split at ±180° so a dateline crossing cannot draw a chord across the globe.
 
 ## Globe
 

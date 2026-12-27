@@ -185,7 +185,7 @@ export function GlobeView({
   reloadPage?: () => void
 }) {
   const trail = useOrbitTrailViewModel()
-  const model = useGlobeViewModel(gp, trail.enabled)
+  const model = useGlobeViewModel(gp, trail.active, trail.pastOrbits, trail.futureOrbits)
   const {
     position,
     marker,

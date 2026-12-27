@@ -68,7 +68,12 @@ export interface GlobeViewModel extends GlobeState {
   advanceRollReset: (now: number) => void
 }
 
-export function useGlobeViewModel(gp: IssGpData | null, extendedTrail = false): GlobeViewModel {
+export function useGlobeViewModel(
+  gp: IssGpData | null,
+  extendedTrail = false,
+  pastOrbits = 3,
+  futureOrbits = 1,
+): GlobeViewModel {
   const [now, setNow] = useState(() => new Date())
   const [locked, setLocked] = useState(false)
   const [webglBlocked, setWebglBlocked] = useState(() => !isWebGlAvailable())
@@ -98,9 +103,11 @@ export function useGlobeViewModel(gp: IssGpData | null, extendedTrail = false): 
   )
   const track = useMemo(() => {
     if (!gp) return []
-    if (extendedTrail) return globePathsFromTrail(computeExtendedOrbitTrail(gp, now))
+    if (extendedTrail && (pastOrbits > 0 || futureOrbits > 0)) {
+      return globePathsFromTrail(computeExtendedOrbitTrail(gp, now, pastOrbits, futureOrbits))
+    }
     return [defaultOrbitPath(computeOrbitRing(gp, now))]
-  }, [extendedTrail, gp, now])
+  }, [extendedTrail, futureOrbits, gp, now, pastOrbits])
 
   const onUnavailable = useCallback(() => {
     setWebglBlocked(true)

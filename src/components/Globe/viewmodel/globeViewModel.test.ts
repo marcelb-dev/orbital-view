@@ -225,8 +225,8 @@ describe('useGlobeViewModel', () => {
     unmount()
   })
 
-  it('draws 10 faded past orbits and a future trajectory when the trail is on', () => {
-    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, true))
+  it('draws 3 faded past orbits and 1 future trajectory when the trail is on', () => {
+    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, true, 3, 1))
     const pastColors = [
       ...new Set(
         result.current.track
@@ -236,9 +236,42 @@ describe('useGlobeViewModel', () => {
     ]
     const future = result.current.track.filter((path) => path.color.startsWith('rgba(230, 177, 90'))
 
-    expect(pastColors).toHaveLength(10)
+    expect(pastColors).toHaveLength(3)
     expect(future.length).toBeGreaterThan(0)
     expect(result.current.track.some((path) => path.points.length > 1)).toBe(true)
+    unmount()
+  })
+
+  it('draws past-only and future-only trails from the selected counts', () => {
+    const pastOnly = renderHook(() => useGlobeViewModel(gp, true, 6, 0))
+    expect(
+      pastOnly.result.current.track.some((path) => path.color.startsWith('rgba(216, 255, 246')),
+    ).toBe(true)
+    expect(
+      pastOnly.result.current.track.some((path) => path.color.startsWith('rgba(230, 177, 90')),
+    ).toBe(false)
+    pastOnly.unmount()
+
+    const futureOnly = renderHook(() => useGlobeViewModel(gp, true, 0, 3))
+    expect(
+      futureOnly.result.current.track.some((path) => path.color.startsWith('rgba(216, 255, 246')),
+    ).toBe(false)
+    expect(
+      [
+        ...new Set(
+          futureOnly.result.current.track
+            .filter((path) => path.color.startsWith('rgba(230, 177, 90'))
+            .map((path) => path.color),
+        ),
+      ],
+    ).toHaveLength(3)
+    futureOnly.unmount()
+  })
+
+  it('returns to the default ring when both past and future counts are off', () => {
+    const { result, unmount } = renderHook(() => useGlobeViewModel(gp, true, 0, 0))
+    expect(result.current.track).toHaveLength(1)
+    expect(result.current.track[0]?.color).toBe('#d8fff6')
     unmount()
   })
 })

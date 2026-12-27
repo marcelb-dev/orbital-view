@@ -1,14 +1,15 @@
 import type { IssGpData } from '../celestrak.ts'
 import { sampleIssGeodetic, type TrackPoint } from './orbitModel.ts'
 
-/** Past revolutions drawn when the extended orbit trail is on. */
-export const PAST_ORBIT_COUNT = 10
-/** Future revolutions drawn ahead of the live position. */
-export const FUTURE_ORBIT_COUNT = 1.5
+/** Default past revolutions when the orbit trail is first turned on. */
+export const PAST_ORBIT_COUNT = 3
+/** Default future revolutions when the orbit trail is first turned on. */
+export const FUTURE_ORBIT_COUNT = 1
 export const ORBIT_TRAIL_STEP_MINUTES = 1
 export const PAST_ORBIT_MIN_OPACITY = 0.16
 export const PAST_ORBIT_MAX_OPACITY = 0.88
-export const FUTURE_TRAIL_OPACITY = 0.95
+export const FUTURE_ORBIT_MIN_OPACITY = 0.28
+export const FUTURE_ORBIT_MAX_OPACITY = 0.95
 export const DEFAULT_ORBIT_PATH_COLOR = '#d8fff6'
 export const DEFAULT_ORBIT_PATH_STROKE = 2.5
 export const PAST_ORBIT_STROKE = 1.7
@@ -21,7 +22,7 @@ export type OrbitTrailKind = 'past' | 'future'
 
 export interface OrbitTrailPath {
   kind: OrbitTrailKind
-  /** 0 is the oldest past orbit; future uses 0. */
+  /** Past: 0 is the oldest orbit. Future: 0 is the nearest upcoming orbit. */
   orbitIndex: number
   opacity: number
   color: string
@@ -39,11 +40,17 @@ export function pastOrbitOpacity(orbitIndex: number, orbitCount = PAST_ORBIT_COU
   return PAST_ORBIT_MIN_OPACITY + t * (PAST_ORBIT_MAX_OPACITY - PAST_ORBIT_MIN_OPACITY)
 }
 
+export function futureOrbitOpacity(orbitIndex: number, orbitCount = FUTURE_ORBIT_COUNT): number {
+  if (orbitCount <= 1) return FUTURE_ORBIT_MAX_OPACITY
+  const t = orbitIndex / (orbitCount - 1)
+  return FUTURE_ORBIT_MAX_OPACITY - t * (FUTURE_ORBIT_MAX_OPACITY - FUTURE_ORBIT_MIN_OPACITY)
+}
+
 export function pastOrbitColor(opacity: number): string {
   return `rgba(${PAST_ORBIT_RGB}, ${opacity.toFixed(3)})`
 }
 
-export function futureTrailColor(opacity = FUTURE_TRAIL_OPACITY): string {
+export function futureTrailColor(opacity = FUTURE_ORBIT_MAX_OPACITY): string {
   return `rgba(${FUTURE_TRAIL_RGB}, ${opacity.toFixed(3)})`
 }
 
@@ -139,10 +146,15 @@ function pathsFromTrack(
   }))
 }
 
+function clampOrbitCount(count: number): number {
+  if (!Number.isFinite(count) || count <= 0) return 0
+  return Math.floor(count)
+}
+
 /**
- * Last `pastOrbitCount` Earth-fixed revolutions ending at `at`, plus a future
- * ground track. Oldest past orbits are faintest; the future path uses a
- * distinct colour.
+ * Earth-fixed past and future revolutions around `at`.
+ * Oldest past orbits and later future orbits fade by opacity.
+ * A zero count omits that side of the trail.
  */
 export function computeExtendedOrbitTrail(
   gp: IssGpData,
@@ -151,14 +163,16 @@ export function computeExtendedOrbitTrail(
   futureOrbitCount = FUTURE_ORBIT_COUNT,
   stepMinutes = ORBIT_TRAIL_STEP_MINUTES,
 ): OrbitTrailPath[] {
+  const pastCount = clampOrbitCount(pastOrbitCount)
+  const futureCount = clampOrbitCount(futureOrbitCount)
   const periodMinutes = orbitPeriodMinutes(gp)
   const periodMs = periodMinutes * 60_000
   const nowMs = at.getTime()
   const paths: OrbitTrailPath[] = []
 
-  for (let orbitIndex = 0; orbitIndex < pastOrbitCount; orbitIndex += 1) {
-    const startMs = nowMs - (pastOrbitCount - orbitIndex) * periodMs
-    const opacity = pastOrbitOpacity(orbitIndex, pastOrbitCount)
+  for (let orbitIndex = 0; orbitIndex < pastCount; orbitIndex += 1) {
+    const startMs = nowMs - (pastCount - orbitIndex) * periodMs
+    const opacity = pastOrbitOpacity(orbitIndex, pastCount)
     const points = sampleGroundTrack(gp, startMs, periodMinutes, stepMinutes)
     paths.push(
       ...pathsFromTrack(
@@ -172,22 +186,21 @@ export function computeExtendedOrbitTrail(
     )
   }
 
-  const futurePoints = sampleGroundTrack(
-    gp,
-    nowMs,
-    periodMinutes * futureOrbitCount,
-    stepMinutes,
-  )
-  paths.push(
-    ...pathsFromTrack(
-      'future',
-      0,
-      FUTURE_TRAIL_OPACITY,
-      futureTrailColor(),
-      FUTURE_TRAIL_STROKE,
-      futurePoints,
-    ),
-  )
+  for (let orbitIndex = 0; orbitIndex < futureCount; orbitIndex += 1) {
+    const startMs = nowMs + orbitIndex * periodMs
+    const opacity = futureOrbitOpacity(orbitIndex, futureCount)
+    const points = sampleGroundTrack(gp, startMs, periodMinutes, stepMinutes)
+    paths.push(
+      ...pathsFromTrack(
+        'future',
+        orbitIndex,
+        opacity,
+        futureTrailColor(opacity),
+        FUTURE_TRAIL_STROKE,
+        points,
+      ),
+    )
+  }
 
   return paths
 }

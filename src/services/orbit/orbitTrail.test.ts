@@ -4,11 +4,13 @@ import { issGpFixtureCsv } from '../issGpFixture.ts'
 import { propagateIssPosition, type TrackPoint } from './orbitModel.ts'
 import {
   FUTURE_ORBIT_COUNT,
-  FUTURE_TRAIL_OPACITY,
+  FUTURE_ORBIT_MAX_OPACITY,
+  FUTURE_ORBIT_MIN_OPACITY,
   PAST_ORBIT_COUNT,
   PAST_ORBIT_MAX_OPACITY,
   PAST_ORBIT_MIN_OPACITY,
   computeExtendedOrbitTrail,
+  futureOrbitOpacity,
   futureTrailColor,
   orbitPeriodMinutes,
   pastOrbitColor,
@@ -19,13 +21,17 @@ import {
 // Ground-track geometry stays on this snapshot so a live GP refresh cannot move the samples.
 const gp = parseIssGpCsv(issGpFixtureCsv)
 const epoch = new Date(`${gp.epoch}Z`)
+const COUNT_OPTIONS = [0, 1, 3, 6, 10] as const
 
 function wrappedLngDelta(a: number, b: number): number {
   const delta = Math.abs(a - b)
   return Math.min(delta, 360 - delta)
 }
 
-function uniqueOrbitIndexes(paths: ReturnType<typeof computeExtendedOrbitTrail>, kind: 'past' | 'future') {
+function uniqueOrbitIndexes(
+  paths: ReturnType<typeof computeExtendedOrbitTrail>,
+  kind: 'past' | 'future',
+) {
   return [...new Set(paths.filter((path) => path.kind === kind).map((path) => path.orbitIndex))]
 }
 
@@ -36,13 +42,42 @@ function flattenKind(
   return paths.filter((path) => path.kind === kind).flatMap((path) => path.points)
 }
 
+function opacitiesFor(
+  paths: ReturnType<typeof computeExtendedOrbitTrail>,
+  kind: 'past' | 'future',
+): number[] {
+  return uniqueOrbitIndexes(paths, kind).map((orbitIndex) => {
+    const path = paths.find((entry) => entry.kind === kind && entry.orbitIndex === orbitIndex)
+    if (!path) throw new Error(`missing ${kind} orbit ${orbitIndex}`)
+    return path.opacity
+  })
+}
+
 describe('pastOrbitOpacity', () => {
   it('fades from the oldest orbit to the most recent', () => {
-    expect(pastOrbitOpacity(0)).toBeCloseTo(PAST_ORBIT_MIN_OPACITY, 6)
-    expect(pastOrbitOpacity(PAST_ORBIT_COUNT - 1)).toBeCloseTo(PAST_ORBIT_MAX_OPACITY, 6)
-    for (let index = 1; index < PAST_ORBIT_COUNT; index += 1) {
-      expect(pastOrbitOpacity(index)).toBeGreaterThan(pastOrbitOpacity(index - 1))
+    expect(pastOrbitOpacity(0, 10)).toBeCloseTo(PAST_ORBIT_MIN_OPACITY, 6)
+    expect(pastOrbitOpacity(9, 10)).toBeCloseTo(PAST_ORBIT_MAX_OPACITY, 6)
+    for (let index = 1; index < 10; index += 1) {
+      expect(pastOrbitOpacity(index, 10)).toBeGreaterThan(pastOrbitOpacity(index - 1, 10))
     }
+  })
+
+  it('keeps a single past orbit at full brightness', () => {
+    expect(pastOrbitOpacity(0, 1)).toBeCloseTo(PAST_ORBIT_MAX_OPACITY, 6)
+  })
+})
+
+describe('futureOrbitOpacity', () => {
+  it('fades later future orbits while keeping the nearest pass brightest', () => {
+    expect(futureOrbitOpacity(0, 10)).toBeCloseTo(FUTURE_ORBIT_MAX_OPACITY, 6)
+    expect(futureOrbitOpacity(9, 10)).toBeCloseTo(FUTURE_ORBIT_MIN_OPACITY, 6)
+    for (let index = 1; index < 10; index += 1) {
+      expect(futureOrbitOpacity(index, 10)).toBeLessThan(futureOrbitOpacity(index - 1, 10))
+    }
+  })
+
+  it('keeps a single future orbit at full brightness', () => {
+    expect(futureOrbitOpacity(0, 1)).toBeCloseTo(FUTURE_ORBIT_MAX_OPACITY, 6)
   })
 })
 
@@ -96,46 +131,72 @@ describe('splitTrackAtAntimeridian', () => {
 })
 
 describe('computeExtendedOrbitTrail', () => {
-  const trail = computeExtendedOrbitTrail(gp, epoch)
   const live = propagateIssPosition(gp, epoch)
   const periodMinutes = orbitPeriodMinutes(gp)
 
-  it('returns the last 10 past orbits and a future trajectory', () => {
-    expect(uniqueOrbitIndexes(trail, 'past')).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+  it('defaults to 3 past orbits and 1 future orbit', () => {
+    const trail = computeExtendedOrbitTrail(gp, epoch)
+    expect(uniqueOrbitIndexes(trail, 'past')).toEqual([0, 1, 2])
     expect(uniqueOrbitIndexes(trail, 'past')).toHaveLength(PAST_ORBIT_COUNT)
-    expect(trail.some((path) => path.kind === 'future')).toBe(true)
     expect(uniqueOrbitIndexes(trail, 'future')).toEqual([0])
+    expect(uniqueOrbitIndexes(trail, 'future')).toHaveLength(FUTURE_ORBIT_COUNT)
+  })
+
+  it.each(COUNT_OPTIONS)('draws exactly %i past orbits when future is off', (pastCount) => {
+    const trail = computeExtendedOrbitTrail(gp, epoch, pastCount, 0)
+    expect(uniqueOrbitIndexes(trail, 'past')).toHaveLength(pastCount)
+    expect(uniqueOrbitIndexes(trail, 'future')).toHaveLength(0)
+    if (pastCount === 0) expect(trail).toEqual([])
+  })
+
+  it.each(COUNT_OPTIONS)('draws exactly %i future orbits when past is off', (futureCount) => {
+    const trail = computeExtendedOrbitTrail(gp, epoch, 0, futureCount)
+    expect(uniqueOrbitIndexes(trail, 'future')).toHaveLength(futureCount)
+    expect(uniqueOrbitIndexes(trail, 'past')).toHaveLength(0)
+    if (futureCount === 0) expect(trail).toEqual([])
+  })
+
+  it.each([
+    [1, 1],
+    [3, 1],
+    [6, 3],
+    [10, 10],
+  ] as const)('draws %i past and %i future orbits together', (pastCount, futureCount) => {
+    const trail = computeExtendedOrbitTrail(gp, epoch, pastCount, futureCount)
+    expect(uniqueOrbitIndexes(trail, 'past')).toHaveLength(pastCount)
+    expect(uniqueOrbitIndexes(trail, 'future')).toHaveLength(futureCount)
   })
 
   it('fails a short trail that drops orbits or the future segment', () => {
-    const pastOnly = trail.filter((path) => path.kind === 'past')
-    expect(pastOnly.length).toBeGreaterThan(0)
+    const trail = computeExtendedOrbitTrail(gp, epoch, 3, 1)
+    expect(uniqueOrbitIndexes(trail, 'past')).toHaveLength(3)
     expect(trail.some((path) => path.kind === 'future')).toBe(true)
-    expect(uniqueOrbitIndexes(trail, 'past').length).toBe(10)
   })
 
   it('orders past orbits from oldest to newest and fades older ones', () => {
-    const past = trail.filter((path) => path.kind === 'past')
-    const opacities = uniqueOrbitIndexes(trail, 'past').map((orbitIndex) => {
-      const path = past.find((entry) => entry.orbitIndex === orbitIndex)
-      if (!path) throw new Error(`missing past orbit ${orbitIndex}`)
-      return path.opacity
-    })
-
+    const trail = computeExtendedOrbitTrail(gp, epoch, 6, 0)
+    const opacities = opacitiesFor(trail, 'past')
     expect(opacities[0]).toBeCloseTo(PAST_ORBIT_MIN_OPACITY, 6)
     expect(opacities[opacities.length - 1]).toBeCloseTo(PAST_ORBIT_MAX_OPACITY, 6)
     for (let index = 1; index < opacities.length; index += 1) {
       expect(opacities[index]!).toBeGreaterThan(opacities[index - 1]!)
     }
-    expect(past[0]?.color).toBe(pastOrbitColor(past[0]!.opacity))
+    expect(trail[0]?.color).toBe(pastOrbitColor(trail[0]!.opacity))
   })
 
-  it('draws the future trajectory in a distinct colour ahead of the live station', () => {
+  it('fades later future orbits and starts the nearest pass at the live station', () => {
+    const trail = computeExtendedOrbitTrail(gp, epoch, 0, 6)
     const future = trail.filter((path) => path.kind === 'future')
+    const opacities = opacitiesFor(trail, 'future')
+
     expect(future.length).toBeGreaterThan(0)
-    expect(future.every((path) => path.color === futureTrailColor())).toBe(true)
-    expect(future.every((path) => path.opacity === FUTURE_TRAIL_OPACITY)).toBe(true)
-    expect(future[0]?.color).not.toBe(trail.find((path) => path.kind === 'past')?.color)
+    expect(opacities[0]).toBeCloseTo(FUTURE_ORBIT_MAX_OPACITY, 6)
+    expect(opacities[opacities.length - 1]).toBeCloseTo(FUTURE_ORBIT_MIN_OPACITY, 6)
+    for (let index = 1; index < opacities.length; index += 1) {
+      expect(opacities[index]!).toBeLessThan(opacities[index - 1]!)
+    }
+    expect(future[0]?.color).toBe(futureTrailColor(future[0]!.opacity))
+    expect(future[0]?.color).not.toBe(pastOrbitColor(PAST_ORBIT_MAX_OPACITY))
 
     const futurePoints = flattenKind(trail, 'future')
     expect(futurePoints[0]).toEqual({
@@ -143,40 +204,35 @@ describe('computeExtendedOrbitTrail', () => {
       lng: live.lng,
       altitudeKm: live.altitudeKm,
     })
-    expect(futurePoints.length).toBeGreaterThan(periodMinutes * FUTURE_ORBIT_COUNT)
+    expect(futurePoints.length).toBeGreaterThan(periodMinutes * 6)
     const last = futurePoints[futurePoints.length - 1]
     if (!last) throw new Error('missing future endpoint')
-    const ahead = propagateIssPosition(
-      gp,
-      new Date(epoch.getTime() + periodMinutes * FUTURE_ORBIT_COUNT * 60_000),
-    )
+    const ahead = propagateIssPosition(gp, new Date(epoch.getTime() + periodMinutes * 6 * 60_000))
     expect(last.lat).toBeCloseTo(ahead.lat, 6)
     expect(last.lng).toBeCloseTo(ahead.lng, 6)
   })
 
-  it('covers about ten orbital periods of past ground track', () => {
+  it('covers the requested number of past orbital periods', () => {
+    const trail = computeExtendedOrbitTrail(gp, epoch, 3, 0)
     const pastPoints = flattenKind(trail, 'past')
     const oldest = pastPoints[0]
     if (!oldest) throw new Error('missing oldest past point')
     const expectedStart = propagateIssPosition(
       gp,
-      new Date(epoch.getTime() - PAST_ORBIT_COUNT * periodMinutes * 60_000),
+      new Date(epoch.getTime() - 3 * periodMinutes * 60_000),
     )
     expect(oldest.lat).toBeCloseTo(expectedStart.lat, 6)
     expect(oldest.lng).toBeCloseTo(expectedStart.lng, 6)
-    expect(pastPoints.length).toBeGreaterThan(PAST_ORBIT_COUNT * periodMinutes)
+    expect(pastPoints.length).toBeGreaterThan(3 * periodMinutes)
   })
 
   it('keeps every rendered segment continuous across the antimeridian', () => {
-    let crossingTrail = trail
+    let crossingTrail = computeExtendedOrbitTrail(gp, epoch, 3, 1)
     for (let minute = 0; minute < 180; minute += 1) {
       const at = new Date(epoch.getTime() + minute * 60_000)
-      crossingTrail = computeExtendedOrbitTrail(gp, at)
+      crossingTrail = computeExtendedOrbitTrail(gp, at, 3, 1)
       const crossed = crossingTrail.some((path) =>
-        path.points.some((point, index) => {
-          const prev = path.points[index - 1]
-          return Boolean(prev && Math.abs(point.lng) === 180)
-        }),
+        path.points.some((point) => Math.abs(point.lng) === 180),
       )
       if (crossed) break
     }
