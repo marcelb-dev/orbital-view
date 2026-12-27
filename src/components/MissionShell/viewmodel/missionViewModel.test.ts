@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
-import { renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, renderHook, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { IssGpData } from '../../../services/celestrak.ts'
 import type { IssGpMeta } from '../../../services/issGpMeta.ts'
 import { useMissionViewModel } from './missionViewModel.ts'
@@ -24,6 +24,10 @@ const iss: IssGpData = {
 }
 
 const missingMeta = async (): Promise<IssGpMeta | null> => null
+
+afterEach(() => {
+  cleanup()
+})
 
 describe('useMissionViewModel', () => {
   it('loads the ISS target and catalog sync without mission phases', async () => {

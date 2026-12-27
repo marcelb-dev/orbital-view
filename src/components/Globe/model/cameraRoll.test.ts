@@ -5,26 +5,23 @@ import { describe, expect, it } from 'vitest'
 import type { GlobeInstance } from 'globe.gl'
 import {
   applyCameraRoll,
-  bindCameraRoll,
+  bindGlobeTrackball,
   measureCameraRoll,
-  rolledDragDelta,
 } from './cameraRoll.ts'
+import { applyViewAxisRoll } from './trackball.ts'
 
 const VIEW_HEIGHT = 400
 const DRAG_PX = 40
 const EARTH_RADIUS = 100
 const FRONT_SURFACE = new Vector3(0, 0, EARTH_RADIUS)
 
-interface RollControls {
+interface TrackballControls {
   update: (deltaTime?: number | null) => boolean
   enableDamping: boolean
   enablePan: boolean
+  enableRotate: boolean
   rotateSpeed: number
-  _rotateStart: { set(x: number, y: number): void }
-  _pointers: unknown[]
-  _handleMouseMoveRotate: (event: { clientX: number; clientY: number }) => void
-  _handleTouchMoveRotate: (event: { pageX: number; pageY: number; pointerId: number }) => void
-  dispose?: () => void
+  dispose: () => void
 }
 
 function northUpCamera(): PerspectiveCamera {
@@ -42,18 +39,21 @@ function pointerHost(): HTMLDivElement {
   Object.defineProperty(host, 'clientWidth', { value: VIEW_HEIGHT })
   host.setPointerCapture = () => {}
   host.releasePointerCapture = () => {}
+  host.hasPointerCapture = () => false
   document.body.append(host)
   return host
 }
 
-function rolledGlobe(roll: number): {
+function boundGlobe(roll = 0): {
   camera: PerspectiveCamera
-  controls: RollControls
+  controls: TrackballControls
+  host: HTMLDivElement
   unbind: () => void
 } {
   const camera = northUpCamera()
+  if (roll !== 0) applyViewAxisRoll(camera, roll)
   const host = pointerHost()
-  const controls = new OrbitControls(camera, host) as unknown as RollControls
+  const controls = new OrbitControls(camera, host) as unknown as TrackballControls
   controls.enableDamping = false
   controls.enablePan = false
   controls.rotateSpeed = 1
@@ -63,8 +63,8 @@ function rolledGlobe(roll: number): {
     camera: () => camera,
     controls: () => controls,
   } as unknown as GlobeInstance
-  const unbind = bindCameraRoll(globe, () => roll)
-  return { camera, controls, unbind }
+  const unbind = bindGlobeTrackball(globe)
+  return { camera, controls, host, unbind }
 }
 
 function projectFront(camera: PerspectiveCamera): { x: number; y: number } {
@@ -72,30 +72,39 @@ function projectFront(camera: PerspectiveCamera): { x: number; y: number } {
   return { x: projected.x, y: projected.y }
 }
 
+function dispatchPointer(
+  host: HTMLDivElement,
+  type: string,
+  init: PointerEventInit,
+): void {
+  host.dispatchEvent(new PointerEvent(type, { bubbles: true, ...init }))
+}
+
 function dragSurface(
   roll: number,
   dx: number,
   dy: number,
-  pointer: 'mouse' | 'touch',
+  pointerType: 'mouse' | 'touch',
 ): { deltaNdcX: number; deltaNdcY: number } {
-  const { camera, controls, unbind } = rolledGlobe(roll)
+  const { camera, controls, host, unbind } = boundGlobe(roll)
   const before = projectFront(camera)
-  const startX = 200
-  const startY = 200
-  controls._rotateStart.set(startX, startY)
-  if (pointer === 'mouse') {
-    controls._handleMouseMoveRotate({ clientX: startX + dx, clientY: startY + dy })
-  } else {
-    controls._pointers = [1]
-    controls._handleTouchMoveRotate({
-      pageX: startX + dx,
-      pageY: startY + dy,
-      pointerId: 1,
-    })
-    controls.update()
-  }
+  dispatchPointer(host, 'pointerdown', {
+    pointerId: 1,
+    pointerType,
+    button: 0,
+    clientX: 200,
+    clientY: 200,
+  })
+  dispatchPointer(host, 'pointermove', {
+    pointerId: 1,
+    pointerType,
+    clientX: 200 + dx,
+    clientY: 200 + dy,
+  })
   const after = projectFront(camera)
   unbind()
+  controls.dispose()
+  host.remove()
   return {
     deltaNdcX: after.x - before.x,
     deltaNdcY: after.y - before.y,
@@ -122,21 +131,121 @@ describe('camera roll', () => {
   })
 })
 
-describe('rolledDragDelta', () => {
-  it('leaves a north-up drag unchanged', () => {
-    expect(rolledDragDelta(-40, 12, 0)).toEqual({ x: -40, y: 12 })
+describe('trackball binding', () => {
+  it('disables orbit rotate and pan so right-drag cannot shift the globe off-center', () => {
+    const { camera, controls, host, unbind } = boundGlobe()
+    expect(controls.enablePan).toBe(false)
+    expect(controls.enableRotate).toBe(false)
+
+    const before = camera.position.clone()
+    dispatchPointer(host, 'pointerdown', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 2,
+      clientX: 200,
+      clientY: 200,
+    })
+    dispatchPointer(host, 'pointermove', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      clientX: 260,
+      clientY: 200,
+    })
+    controls.update()
+    expect(camera.position.x).toBeCloseTo(before.x, 5)
+    expect(camera.position.y).toBeCloseTo(before.y, 5)
+    expect(camera.position.z).toBeCloseTo(before.z, 5)
+    expect(Math.abs(measureCameraRoll(camera))).toBeGreaterThan(0.05)
+    unbind()
+    controls.dispose()
+    host.remove()
   })
 
-  it('turns a leftward drag into a downward orbit delta at +90° roll', () => {
-    const mapped = rolledDragDelta(-40, 0, Math.PI / 2)
-    expect(mapped.x).toBeCloseTo(0, 10)
-    expect(mapped.y).toBeCloseTo(40, 10)
+  it('rolls on Shift + left drag without moving the camera off the view axis', () => {
+    const { camera, controls, host, unbind } = boundGlobe()
+    dispatchPointer(host, 'pointerdown', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      shiftKey: true,
+      clientX: 200,
+      clientY: 200,
+    })
+    dispatchPointer(host, 'pointermove', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      shiftKey: true,
+      clientX: 250,
+      clientY: 200,
+    })
+    expect(camera.position.x).toBeCloseTo(0, 5)
+    expect(camera.position.y).toBeCloseTo(0, 5)
+    expect(Math.abs(measureCameraRoll(camera))).toBeGreaterThan(0.05)
+    unbind()
+    controls.dispose()
+    host.remove()
   })
 
-  it('inverts both axes when the globe is upside down', () => {
-    const mapped = rolledDragDelta(-40, -25, Math.PI)
-    expect(mapped.x).toBeCloseTo(40, 10)
-    expect(mapped.y).toBeCloseTo(25, 10)
+  it('lets the camera pass the north pole after repeated upward drags', () => {
+    const { camera, controls, host, unbind } = boundGlobe()
+    dispatchPointer(host, 'pointerdown', {
+      pointerId: 1,
+      pointerType: 'mouse',
+      button: 0,
+      clientX: 200,
+      clientY: 300,
+    })
+    let reachedPole = false
+    let continuedPastPole = false
+    let poleZ = 0
+    for (let step = 1; step <= 24; step += 1) {
+      dispatchPointer(host, 'pointermove', {
+        pointerId: 1,
+        pointerType: 'mouse',
+        clientX: 200,
+        clientY: 300 - step * 30,
+      })
+      controls.update()
+      if (!reachedPole && Math.abs(camera.position.y) > 390) {
+        reachedPole = true
+        poleZ = camera.position.z
+        continue
+      }
+      if (reachedPole && Math.abs(camera.position.y) < 360 && camera.position.z * poleZ < 0) {
+        continuedPastPole = true
+      }
+    }
+    expect(reachedPole).toBe(true)
+    expect(continuedPastPole).toBe(true)
+    expect(camera.position.length()).toBeCloseTo(400, 4)
+    unbind()
+    controls.dispose()
+    host.remove()
+  })
+
+  it('holds an exact polar pose through the controls update instead of nudging off the pole', () => {
+    const { camera, controls, host, unbind } = boundGlobe()
+    camera.position.set(0, 400, 0)
+    camera.up.set(0, 0, -1)
+    camera.lookAt(0, 0, 0)
+    camera.updateMatrixWorld()
+    controls.update()
+    expect(camera.position.x).toBeCloseTo(0, 8)
+    expect(camera.position.y).toBeCloseTo(400, 8)
+    expect(camera.position.z).toBeCloseTo(0, 8)
+    unbind()
+    controls.dispose()
+    host.remove()
+  })
+
+  it('suppresses the browser context menu on the globe stage', () => {
+    const { controls, host, unbind } = boundGlobe()
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    host.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    unbind()
+    controls.dispose()
+    host.remove()
   })
 })
 

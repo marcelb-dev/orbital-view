@@ -1,25 +1,56 @@
 import type { GlobeInstance } from 'globe.gl'
-import { Vector3, type Camera } from 'three'
+import { Quaternion, Vector3, type Camera } from 'three'
+import {
+  applyNorthUp,
+  applyTrackballDrag,
+  applyTrackballRotation,
+  applyViewAxisRoll,
+  decayTrackballDelta,
+  easeTowardNorthUp,
+  rollAngleFromDrag,
+  trackballDeltaSpent,
+  TRACKBALL_DAMPING,
+  type TrackballDelta,
+} from './trackball.ts'
 
 const WORLD_UP = new Vector3(0, 1, 0)
+const ORIGIN = new Vector3(0, 0, 0)
 const _view = new Vector3()
 const _expectedUp = new Vector3()
 const _expectedRight = new Vector3()
 const _cameraUp = new Vector3()
+const _savedPosition = new Vector3()
+const _savedUp = new Vector3()
+const _direction = new Vector3()
 
-interface RotateStart {
-  x: number
-  y: number
-  set(x: number, y: number): void
-}
-
-interface RollAwareControls {
+interface TrackballControls {
   update: (deltaTime?: number | null) => boolean
-  _rotateStart?: RotateStart
-  _pointers?: { length: number }
-  _handleMouseMoveRotate?: (event: { clientX: number; clientY: number }) => void
-  _handleTouchMoveRotate?: (event: { pageX: number; pageY: number }) => void
+  enableDamping?: boolean
+  enablePan?: boolean
+  enableRotate?: boolean
+  rotateSpeed?: number
+  dampingFactor?: number
+  mouseButtons?: { LEFT: number; MIDDLE: number; RIGHT: number }
+  domElement?: HTMLElement
 }
+
+interface NorthUpReset {
+  from: Quaternion
+  started: number
+  duration: number
+}
+
+interface TrackballSession {
+  dragging: boolean
+  rolling: boolean
+  lastX: number
+  lastY: number
+  inertia: TrackballDelta
+  pointers: number
+  northUp: NorthUpReset | null
+}
+
+const sessions = new WeakMap<Camera, TrackballSession>()
 
 export function isGlobeCamera(camera: unknown): camera is Camera {
   if (!camera || typeof camera !== 'object') return false
@@ -36,9 +67,8 @@ export function isGlobeCamera(camera: unknown): camera is Camera {
 }
 
 /**
- * OrbitControls.lookAt() rebuilds a north-up orientation from camera.up every
- * update. Apply roll afterwards, around the view axis, so orbit and pinch keep
- * working and the tilt survives the next frame.
+ * Kept so older roll tests and any remaining north-up path can still twist the
+ * camera after a lookAt rebuild.
  */
 export function applyCameraRoll(camera: Camera, roll: number): void {
   if (roll !== 0) camera.rotateZ(roll)
@@ -59,93 +89,161 @@ export function measureCameraRoll(camera: Camera): number {
   return Math.atan2(_cameraUp.dot(_expectedRight), _cameraUp.dot(_expectedUp))
 }
 
-/**
- * OrbitControls reads drag deltas in north-up screen axes. After the camera
- * rolls, rotate that delta back into the unrolled frame so a leftward swipe
- * still orbits as a leftward swipe on screen.
- */
-export function rolledDragDelta(
-  dx: number,
-  dy: number,
-  roll: number,
-): { x: number; y: number } {
-  if (roll === 0) return { x: dx, y: dy }
-  const cos = Math.cos(roll)
-  const sin = Math.sin(roll)
-  return {
-    x: dx * cos + dy * sin,
-    y: -dx * sin + dy * cos,
+function sessionFor(camera: Camera): TrackballSession {
+  const existing = sessions.get(camera)
+  if (existing) return existing
+  const created: TrackballSession = {
+    dragging: false,
+    rolling: false,
+    lastX: 0,
+    lastY: 0,
+    inertia: { yaw: 0, pitch: 0 },
+    pointers: 0,
+    northUp: null,
+  }
+  sessions.set(camera, created)
+  return created
+}
+
+export function cancelTrackballInertia(camera: Camera): void {
+  const session = sessions.get(camera)
+  if (!session) return
+  session.inertia = { yaw: 0, pitch: 0 }
+}
+
+export function cancelNorthUpReset(camera: Camera): void {
+  const session = sessions.get(camera)
+  if (!session) return
+  session.northUp = null
+}
+
+export function beginNorthUpReset(camera: Camera, durationMs: number, now = performance.now()): void {
+  const session = sessionFor(camera)
+  session.inertia = { yaw: 0, pitch: 0 }
+  if (durationMs <= 0) {
+    session.northUp = null
+    applyNorthUp(camera)
+    return
+  }
+  session.northUp = {
+    from: camera.quaternion.clone(),
+    started: now,
+    duration: durationMs,
   }
 }
 
-function bindRolledRotate(
-  controls: RollAwareControls,
-  readRoll: () => number,
-): () => void {
-  const rotateStart = controls._rotateStart
-  const originalMouseRotate = controls._handleMouseMoveRotate
-  const originalTouchRotate = controls._handleTouchMoveRotate
-  if (!rotateStart) return () => {}
-
-  if (typeof originalMouseRotate === 'function') {
-    controls._handleMouseMoveRotate = (event) => {
-      const startX = rotateStart.x
-      const startY = rotateStart.y
-      const mapped = rolledDragDelta(event.clientX - startX, event.clientY - startY, readRoll())
-      originalMouseRotate.call(controls, {
-        clientX: startX + mapped.x,
-        clientY: startY + mapped.y,
-      })
-      rotateStart.set(event.clientX, event.clientY)
-    }
-  }
-
-  if (typeof originalTouchRotate === 'function') {
-    controls._handleTouchMoveRotate = (event) => {
-      if ((controls._pointers?.length ?? 1) !== 1) {
-        originalTouchRotate.call(controls, event)
-        return
-      }
-      const startX = rotateStart.x
-      const startY = rotateStart.y
-      const mapped = rolledDragDelta(event.pageX - startX, event.pageY - startY, readRoll())
-      originalTouchRotate.call(controls, {
-        pageX: startX + mapped.x,
-        pageY: startY + mapped.y,
-      })
-      rotateStart.set(event.pageX, event.pageY)
-    }
-  }
-
-  return () => {
-    if (typeof originalMouseRotate === 'function') {
-      controls._handleMouseMoveRotate = originalMouseRotate
-    }
-    if (typeof originalTouchRotate === 'function') {
-      controls._handleTouchMoveRotate = originalTouchRotate
-    }
-  }
+export function advanceNorthUpReset(camera: Camera, now: number): void {
+  const session = sessions.get(camera)
+  const reset = session?.northUp
+  if (!session || !reset) return
+  easeTowardNorthUp(camera, reset.from, now - reset.started, reset.duration)
+  if (now - reset.started >= reset.duration) session.northUp = null
 }
 
-export function bindCameraRoll(globe: GlobeInstance, readRoll: () => number): () => void {
+export function applyTrackballTwist(camera: Camera, angle: number): void {
+  cancelTrackballInertia(camera)
+  applyViewAxisRoll(camera, angle)
+}
+
+function preserveTrackballPose(camera: Camera, distance: number): void {
+  _direction.copy(_savedPosition)
+  if (_direction.lengthSq() < 1e-12) return
+  camera.position.copy(_direction.normalize().multiplyScalar(distance))
+  camera.up.copy(_savedUp)
+  camera.lookAt(ORIGIN)
+  camera.updateMatrixWorld()
+}
+
+function isRollGesture(event: PointerEvent): boolean {
+  return event.button === 2 || (event.button === 0 && event.shiftKey)
+}
+
+export function bindGlobeTrackball(globe: GlobeInstance): () => void {
   const camera = globe.camera()
-  const controls = globe.controls()
+  const controls = globe.controls() as TrackballControls | undefined
   if (!isGlobeCamera(camera) || typeof controls?.update !== 'function') {
     return () => {}
   }
 
+  const canvas = controls.domElement
+  const session = sessionFor(camera)
+  controls.enablePan = false
+  controls.enableRotate = false
+  if (controls.mouseButtons) controls.mouseButtons.RIGHT = -1
+
   const originalUpdate = controls.update.bind(controls)
   controls.update = ((deltaTime?: number | null) => {
+    if (!session.dragging && !trackballDeltaSpent(session.inertia)) {
+      applyTrackballRotation(camera, session.inertia.yaw, session.inertia.pitch)
+      session.inertia = decayTrackballDelta(session.inertia, controls.dampingFactor ?? TRACKBALL_DAMPING)
+      if (trackballDeltaSpent(session.inertia)) session.inertia = { yaw: 0, pitch: 0 }
+    }
+
+    _savedPosition.copy(camera.position)
+    _savedUp.copy(camera.up)
     const changed = originalUpdate(deltaTime)
-    applyCameraRoll(camera, readRoll())
+    const distance = camera.position.length()
+    preserveTrackballPose(camera, distance > 0 ? distance : _savedPosition.length())
     return changed
   }) as typeof controls.update
 
-  const unbindRotate = bindRolledRotate(controls as RollAwareControls, readRoll)
-  applyCameraRoll(camera, readRoll())
+  const rotateSpeed = () => controls.rotateSpeed ?? 0.3
+  const viewHeight = () => canvas?.clientHeight || 1
+
+  const onPointerDown = (event: PointerEvent) => {
+    session.pointers += 1
+    session.inertia = { yaw: 0, pitch: 0 }
+    session.northUp = null
+    if (session.pointers !== 1) {
+      session.dragging = false
+      session.rolling = false
+      return
+    }
+    session.lastX = event.clientX
+    session.lastY = event.clientY
+    session.rolling = isRollGesture(event)
+    session.dragging = !session.rolling && (event.button === 0 || event.pointerType !== 'mouse')
+  }
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (session.pointers !== 1) return
+    const dx = event.clientX - session.lastX
+    const dy = event.clientY - session.lastY
+    session.lastX = event.clientX
+    session.lastY = event.clientY
+    if (session.rolling) {
+      applyViewAxisRoll(camera, rollAngleFromDrag(dx, viewHeight(), rotateSpeed()))
+      return
+    }
+    if (!session.dragging) return
+    session.inertia = applyTrackballDrag(camera, dx, dy, viewHeight(), rotateSpeed())
+  }
+
+  const onPointerUp = () => {
+    session.pointers = Math.max(0, session.pointers - 1)
+    if (session.pointers === 0) {
+      session.dragging = false
+      session.rolling = false
+    }
+  }
+
+  const onContextMenu = (event: Event) => {
+    event.preventDefault()
+  }
+
+  canvas?.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerup', onPointerUp)
+  window.addEventListener('pointercancel', onPointerUp)
+  canvas?.addEventListener('contextmenu', onContextMenu)
 
   return () => {
-    unbindRotate()
     controls.update = originalUpdate
+    canvas?.removeEventListener('pointerdown', onPointerDown)
+    window.removeEventListener('pointermove', onPointerMove)
+    window.removeEventListener('pointerup', onPointerUp)
+    window.removeEventListener('pointercancel', onPointerUp)
+    canvas?.removeEventListener('contextmenu', onContextMenu)
+    sessions.delete(camera)
   }
 }

@@ -19,7 +19,7 @@ import {
 } from '../../Objects/Iss/view/trajectoryArrowMesh.ts'
 import { GithubLink } from '../../Hud/index.ts'
 import { OrbitTrailView, useOrbitTrailViewModel } from '../../OrbitTrail/index.ts'
-import { bindCameraRoll, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
+import { bindGlobeTrackball, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
 import { EARTH_RADIUS_KM, formatIssSpeed, type GlobePath } from '../model/globeModel.ts'
 import { useGlobeViewModel, type GlobeViewModel } from '../viewmodel/globeViewModel.ts'
 import { GlobeControls } from './GlobeControls.tsx'
@@ -104,7 +104,6 @@ type GlobeStageModel = Pick<
   | 'globeRef'
   | 'arrowRef'
   | 'aimed'
-  | 'rollRef'
   | 'onUnavailable'
   | 'onPointerDown'
   | 'onPointerMove'
@@ -118,7 +117,6 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
     globeRef,
     arrowRef,
     aimed,
-    rollRef,
     onUnavailable,
     onPointerDown,
     onPointerMove,
@@ -137,7 +135,7 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
       return
     }
     globeRef.current = globe
-    const unbindRoll = bindCameraRoll(globe, () => rollRef.current)
+    const unbindRoll = bindGlobeTrackball(globe)
     const arrow = createTrajectoryArrow()
     globe.scene().add(arrow)
     arrowRef.current = arrow
@@ -160,7 +158,7 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
       aimed.current = false
       clearIssLabelRevealTimers()
     }
-  }, [aimed, arrowRef, globeRef, hostRef, onUnavailable, rollRef])
+  }, [aimed, arrowRef, globeRef, hostRef, onUnavailable])
 
   return (
     <div
@@ -171,6 +169,7 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
       onWheel={onWheel}
+      onContextMenu={(event) => event.preventDefault()}
     />
   )
 }
@@ -194,7 +193,6 @@ export function GlobeView({
     arrowRef,
     hostRef,
     aimed,
-    rollRef,
     interactingRef,
     webglBlocked,
     locked,
@@ -300,7 +298,6 @@ export function GlobeView({
               globeRef,
               arrowRef,
               aimed,
-              rollRef,
               onUnavailable,
               onPointerDown: model.onPointerDown,
               onPointerMove: model.onPointerMove,
