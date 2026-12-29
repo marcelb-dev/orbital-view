@@ -2,9 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   CONTROLS_HINT_SEEN_KEY,
-  MOUSE_CONTROLS_HINTS,
-  TOUCH_CONTROLS_HINTS,
-  controlsHintLines,
   isTouchControls,
   readControlsHintSeen,
   writeControlsHintSeen,
@@ -14,13 +11,6 @@ afterEach(() => {
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-})
-
-describe('controlsHintLines', () => {
-  it('uses mouse wording unless the device is touch-first', () => {
-    expect(controlsHintLines(false)).toEqual([...MOUSE_CONTROLS_HINTS])
-    expect(controlsHintLines(true)).toEqual([...TOUCH_CONTROLS_HINTS])
-  })
 })
 
 describe('isTouchControls', () => {

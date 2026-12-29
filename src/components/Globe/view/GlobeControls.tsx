@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from 'react'
 import { useDismissOnOutsidePointer } from '../../Hud/viewmodel/useDismissOnOutsidePointer.ts'
+import {
+  DESKTOP_CONTROL_HINTS,
+  RESET_CONTROL_HINT,
+  TOUCH_CONTROL_HINTS,
+} from '../model/globeControlHints.ts'
 
 function keepGlobeGestures(event: PointerEvent<HTMLButtonElement>) {
   event.stopPropagation()
@@ -183,22 +188,23 @@ export function ControlsHelpButton({
           <div className="globe__help-group">
             <h3>Desktop</h3>
             <ul>
-              <li>Drag to spin freely</li>
-              <li>Right-drag or Shift + drag to roll/twist</li>
-              <li>Scroll to zoom</li>
+              {DESKTOP_CONTROL_HINTS.map((line) => (
+                <li key={line.text}>{line.text}</li>
+              ))}
             </ul>
           </div>
           <div className="globe__help-group">
             <h3>Touch</h3>
             <ul>
-              <li>One finger to spin</li>
-              <li>Two fingers to pinch-zoom or twist</li>
+              {TOUCH_CONTROL_HINTS.map((line) => (
+                <li key={line.text}>{line.text}</li>
+              ))}
             </ul>
           </div>
           <div className="globe__help-group">
             <h3>Reset</h3>
             <ul>
-              <li>Recenter or Lock snaps north back to the top</li>
+              <li>{RESET_CONTROL_HINT.text}</li>
             </ul>
           </div>
         </section>

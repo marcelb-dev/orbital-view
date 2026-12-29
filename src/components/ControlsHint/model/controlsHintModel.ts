@@ -3,18 +3,6 @@ export const CONTROLS_HINT_AUTO_HIDE_MS = 6000
 export const CONTROLS_HINT_PULSE_MS = 1800
 export const CONTROLS_HINT_HIGHLIGHT_MS = 700
 
-export const MOUSE_CONTROLS_HINTS = [
-  'Drag to spin',
-  'Scroll to zoom',
-  'Click the ISS for its name',
-] as const
-
-export const TOUCH_CONTROLS_HINTS = [
-  'Drag to spin',
-  'Pinch to zoom',
-  'Tap the ISS for its name',
-] as const
-
 export type ControlsHintAttention = 'pulse' | 'highlight' | null
 
 function browserStorage(): Storage | null {
@@ -53,10 +41,6 @@ export function isTouchControls(
     // Ignore a missing or blocked matchMedia implementation.
   }
   return maxTouchPoints > 0
-}
-
-export function controlsHintLines(touch = isTouchControls()): readonly string[] {
-  return touch ? TOUCH_CONTROLS_HINTS : MOUSE_CONTROLS_HINTS
 }
 
 export function prefersReducedMotion(

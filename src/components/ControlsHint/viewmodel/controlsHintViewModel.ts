@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  controlsHintLines,
+  type GlobeControlHint,
+} from '../../Globe/model/globeControlHints.ts'
+import {
   CONTROLS_HINT_AUTO_HIDE_MS,
   CONTROLS_HINT_HIGHLIGHT_MS,
   CONTROLS_HINT_PULSE_MS,
-  controlsHintLines,
+  isTouchControls,
   prefersReducedMotion,
   readControlsHintSeen,
   writeControlsHintSeen,
@@ -13,7 +17,7 @@ import {
 export interface ControlsHintViewModel {
   cardOpen: boolean
   infoVisible: boolean
-  hints: readonly string[]
+  hints: readonly GlobeControlHint[]
   attention: ControlsHintAttention
   closeCard: () => void
   reopenCard: () => void
@@ -27,7 +31,7 @@ export function useControlsHintViewModel(): ControlsHintViewModel {
   const [attention, setAttention] = useState<ControlsHintAttention>(null)
   const cardOpenRef = useRef(cardOpen)
   const infoVisibleRef = useRef(infoVisible)
-  const hints = useMemo(() => controlsHintLines(), [])
+  const hints = useMemo(() => controlsHintLines(isTouchControls()), [])
 
   useEffect(() => {
     cardOpenRef.current = cardOpen

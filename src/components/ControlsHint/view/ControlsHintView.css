@@ -3,7 +3,7 @@
   bottom: 96px;
   left: 50%;
   z-index: 4;
-  width: min(248px, calc(100vw - 32px));
+  width: min(280px, calc(100vw - 32px));
   max-width: calc(100vw - 24px);
   padding: 12px 14px;
   border: 1px solid #c5d0dc;
@@ -69,10 +69,15 @@
   margin-top: 2px;
 }
 
+.controls-hint__list strong {
+  color: #12202c;
+  font-weight: 700;
+}
+
 @media (max-width: 640px) {
   .controls-hint__card {
     bottom: 128px;
-    width: min(248px, calc(100vw - 24px));
+    width: min(280px, calc(100vw - 24px));
     padding: 12px;
   }
 }

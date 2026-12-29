@@ -70,8 +70,14 @@ describe('ControlsHintView', () => {
     const card = screen.getByRole('dialog', { name: 'How to move the globe' })
     expect(card).toBeTruthy()
     expect(screen.getByText('Drag to spin')).toBeTruthy()
+    expect(
+      screen.getByText((_, node) => node?.textContent === 'Right-drag or Shift + drag to twist'),
+    ).toBeTruthy()
     expect(screen.getByText('Scroll to zoom')).toBeTruthy()
-    expect(screen.getByText('Click the ISS for its name')).toBeTruthy()
+    expect(screen.getByText('Recenter puts north back on top')).toBeTruthy()
+    expect(screen.getByText('Right-drag').tagName).toBe('STRONG')
+    expect(screen.getByText('Shift + drag').tagName).toBe('STRONG')
+    expect(screen.queryByText('Click the ISS for its name')).toBeNull()
     expect(screen.getByRole('button', { name: 'Globe controls' })).toBeTruthy()
     expect(infoButtons()).toHaveLength(1)
   })
@@ -80,11 +86,14 @@ describe('ControlsHintView', () => {
     stubMatchMedia({ coarse: true })
     render(<Harness />)
 
-    expect(screen.getByText('Drag to spin')).toBeTruthy()
-    expect(screen.getByText('Pinch to zoom')).toBeTruthy()
-    expect(screen.getByText('Tap the ISS for its name')).toBeTruthy()
+    expect(screen.getByText('One finger to spin')).toBeTruthy()
+    expect(screen.getByText('Two fingers to pinch-zoom or twist')).toBeTruthy()
+    expect(screen.getByText('Recenter puts north back on top')).toBeTruthy()
     expect(screen.queryByText('Scroll to zoom')).toBeNull()
-    expect(screen.queryByText('Click the ISS for its name')).toBeNull()
+    expect(
+      screen.queryByText((_, node) => node?.textContent === 'Right-drag or Shift + drag to twist'),
+    ).toBeNull()
+    expect(screen.queryByText('Tap the ISS for its name')).toBeNull()
   })
 
   it('closes on the first globe interaction and remembers the visit', () => {
