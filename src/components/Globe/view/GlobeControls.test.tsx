@@ -50,6 +50,26 @@ describe('ControlsHelpButton', () => {
     expect(screen.getByText('One finger to spin')).toBeTruthy()
     expect(screen.getByText('Two fingers to pinch-zoom or twist')).toBeTruthy()
     expect(screen.getByText('Recenter or Lock snaps north back to the top')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'How to move the globe' })).toBeNull()
+  })
+
+  it('pulses after a first visit and can reopen the short hint from the popover', () => {
+    const onShowHint = vi.fn()
+    const { rerender } = render(
+      <ControlsHelpButton attention="pulse" onShowHint={onShowHint} />,
+    )
+
+    const toggle = screen.getByRole('button', { name: 'Globe controls' })
+    expect(toggle.className).toContain('globe__help-toggle--pulse')
+
+    rerender(<ControlsHelpButton attention="highlight" onShowHint={onShowHint} />)
+    expect(toggle.className).toContain('globe__help-toggle--highlight')
+    expect(toggle.className).not.toContain('globe__help-toggle--pulse')
+
+    fireEvent.click(toggle)
+    fireEvent.click(screen.getByRole('button', { name: 'How to move the globe' }))
+    expect(onShowHint).toHaveBeenCalledOnce()
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
   })
 
   it('closes on a second click, Escape, and an outside pointer', () => {

@@ -86,12 +86,16 @@ export function GlobeControls({
   onToggleLock,
   onRecenter,
   onReload,
+  hintAttention = null,
+  onShowHint,
 }: {
   locked: boolean
   disabled: boolean
   onToggleLock: () => void
   onRecenter: () => void
   onReload?: () => void
+  hintAttention?: 'pulse' | 'highlight' | null
+  onShowHint?: () => void
 }) {
   return (
     <div className="globe__controls">
@@ -104,7 +108,7 @@ export function GlobeControls({
       >
         {locked ? 'Following ISS' : 'Lock on ISS'}
       </button>
-      <ControlsHelpButton />
+      <ControlsHelpButton attention={hintAttention} onShowHint={onShowHint} />
       <div className="globe__camera-actions">
         <RecenterButton disabled={disabled} onClick={onRecenter} />
         <RefreshButton onReload={onReload} />
@@ -113,12 +117,24 @@ export function GlobeControls({
   )
 }
 
-export function ControlsHelpButton() {
+export function ControlsHelpButton({
+  attention = null,
+  onShowHint,
+}: {
+  attention?: 'pulse' | 'highlight' | null
+  onShowHint?: () => void
+} = {}) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const panelId = useId()
   const headingId = useId()
   const dismiss = useCallback(() => setOpen(false), [])
+  const attentionClass =
+    attention === 'pulse'
+      ? ' globe__help-toggle--pulse'
+      : attention === 'highlight'
+        ? ' globe__help-toggle--highlight'
+        : ''
 
   useDismissOnOutsidePointer(open, rootRef, dismiss)
 
@@ -135,7 +151,7 @@ export function ControlsHelpButton() {
     <div className="globe__help" ref={rootRef}>
       <button
         type="button"
-        className="globe__help-toggle"
+        className={`globe__help-toggle${attentionClass}`}
         aria-label="Globe controls"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
@@ -150,6 +166,20 @@ export function ControlsHelpButton() {
             <h2 id={headingId}>Globe controls</h2>
             <p>How to move the view</p>
           </div>
+          {onShowHint ? (
+            <div className="globe__help-group">
+              <button
+                type="button"
+                className="globe__help-hint"
+                onClick={() => {
+                  setOpen(false)
+                  onShowHint()
+                }}
+              >
+                How to move the globe
+              </button>
+            </div>
+          ) : null}
           <div className="globe__help-group">
             <h3>Desktop</h3>
             <ul>

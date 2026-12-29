@@ -6,13 +6,13 @@ export const CONTROLS_HINT_HIGHLIGHT_MS = 700
 export const MOUSE_CONTROLS_HINTS = [
   'Drag to spin',
   'Scroll to zoom',
-  'Click a satellite for details',
+  'Click the ISS for its name',
 ] as const
 
 export const TOUCH_CONTROLS_HINTS = [
   'Drag to spin',
   'Pinch to zoom',
-  'Tap a satellite for details',
+  'Tap the ISS for its name',
 ] as const
 
 export type ControlsHintAttention = 'pulse' | 'highlight' | null

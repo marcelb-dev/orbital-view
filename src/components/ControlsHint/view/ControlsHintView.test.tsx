@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ControlsHelpButton } from '../../Globe/view/GlobeControls.tsx'
 import { CONTROLS_HINT_SEEN_KEY } from '../model/controlsHintModel.ts'
 import { useControlsHintViewModel } from '../viewmodel/controlsHintViewModel.ts'
 import { ControlsHintView } from './ControlsHintView.tsx'
@@ -14,6 +15,7 @@ function Harness() {
         onPointerDown={hint.onGlobeInteract}
         onWheel={hint.onGlobeInteract}
       />
+      <ControlsHelpButton attention={hint.attention} onShowHint={hint.reopenCard} />
       <ControlsHintView hint={hint} />
     </>
   )
@@ -43,6 +45,10 @@ function stubMatchMedia({
   )
 }
 
+function infoButtons() {
+  return screen.getAllByRole('button').filter((button) => button.querySelector('svg'))
+}
+
 beforeEach(() => {
   localStorage.clear()
   stubMatchMedia()
@@ -65,8 +71,9 @@ describe('ControlsHintView', () => {
     expect(card).toBeTruthy()
     expect(screen.getByText('Drag to spin')).toBeTruthy()
     expect(screen.getByText('Scroll to zoom')).toBeTruthy()
-    expect(screen.getByText('Click a satellite for details')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Show how to move the globe' })).toBeNull()
+    expect(screen.getByText('Click the ISS for its name')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Globe controls' })).toBeTruthy()
+    expect(infoButtons()).toHaveLength(1)
   })
 
   it('uses touch wording on a coarse pointer', () => {
@@ -75,9 +82,9 @@ describe('ControlsHintView', () => {
 
     expect(screen.getByText('Drag to spin')).toBeTruthy()
     expect(screen.getByText('Pinch to zoom')).toBeTruthy()
-    expect(screen.getByText('Tap a satellite for details')).toBeTruthy()
+    expect(screen.getByText('Tap the ISS for its name')).toBeTruthy()
     expect(screen.queryByText('Scroll to zoom')).toBeNull()
-    expect(screen.queryByText('Click a satellite for details')).toBeNull()
+    expect(screen.queryByText('Click the ISS for its name')).toBeNull()
   })
 
   it('closes on the first globe interaction and remembers the visit', () => {
@@ -85,7 +92,8 @@ describe('ControlsHintView', () => {
 
     fireEvent.pointerDown(screen.getByTestId('globe-stage'))
     expect(screen.queryByRole('dialog', { name: 'How to move the globe' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Show how to move the globe' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Globe controls' })).toBeTruthy()
+    expect(infoButtons()).toHaveLength(1)
     expect(localStorage.getItem(CONTROLS_HINT_SEEN_KEY)).toBe('1')
   })
 
@@ -102,36 +110,37 @@ describe('ControlsHintView', () => {
     render(<Harness />)
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByRole('dialog', { name: 'How to move the globe' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Show how to move the globe' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Globe controls' })).toBeTruthy()
   })
 
   it('pulses the info button once, and skips the pulse when motion is reduced', () => {
     const { unmount } = render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
-    const info = screen.getByRole('button', { name: 'Show how to move the globe' })
-    expect(info.className).toContain('controls-hint__info--pulse')
-    expect(info.className).not.toContain('controls-hint__info--highlight')
+    const info = screen.getByRole('button', { name: 'Globe controls' })
+    expect(info.className).toContain('globe__help-toggle--pulse')
+    expect(info.className).not.toContain('globe__help-toggle--highlight')
 
     act(() => {
       vi.advanceTimersByTime(1800)
     })
-    expect(info.className).not.toContain('controls-hint__info--pulse')
+    expect(info.className).not.toContain('globe__help-toggle--pulse')
 
     fireEvent.click(info)
+    fireEvent.click(screen.getByRole('button', { name: 'How to move the globe' }))
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    expect(
-      screen.getByRole('button', { name: 'Show how to move the globe' }).className,
-    ).not.toContain('controls-hint__info--pulse')
+    expect(screen.getByRole('button', { name: 'Globe controls' }).className).not.toContain(
+      'globe__help-toggle--pulse',
+    )
     unmount()
 
     localStorage.clear()
     stubMatchMedia({ reducedMotion: true })
     render(<Harness />)
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-    const reducedInfo = screen.getByRole('button', { name: 'Show how to move the globe' })
-    expect(reducedInfo.className).toContain('controls-hint__info--highlight')
-    expect(reducedInfo.className).not.toContain('controls-hint__info--pulse')
+    const reducedInfo = screen.getByRole('button', { name: 'Globe controls' })
+    expect(reducedInfo.className).toContain('globe__help-toggle--highlight')
+    expect(reducedInfo.className).not.toContain('globe__help-toggle--pulse')
   })
 
   it('skips the auto card when the visit is already marked seen', () => {
@@ -139,19 +148,20 @@ describe('ControlsHintView', () => {
     render(<Harness />)
 
     expect(screen.queryByRole('dialog', { name: 'How to move the globe' })).toBeNull()
-    const info = screen.getByRole('button', { name: 'Show how to move the globe' })
-    expect(info.className).not.toContain('controls-hint__info--pulse')
+    const info = screen.getByRole('button', { name: 'Globe controls' })
+    expect(info.className).not.toContain('globe__help-toggle--pulse')
+    expect(infoButtons()).toHaveLength(1)
   })
 
-  it('reopens the card from the info button', () => {
+  it('reopens the card from the existing info button popover', () => {
     localStorage.setItem(CONTROLS_HINT_SEEN_KEY, '1')
     render(<Harness />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show how to move the globe' }))
+    const info = screen.getByRole('button', { name: 'Globe controls' })
+    fireEvent.click(info)
+    fireEvent.click(screen.getByRole('button', { name: 'How to move the globe' }))
     expect(screen.getByRole('dialog', { name: 'How to move the globe' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Show how to move the globe' })).toHaveProperty(
-      'tabIndex',
-      0,
-    )
+    expect(info).toHaveProperty('tabIndex', 0)
+    expect(infoButtons()).toHaveLength(1)
   })
 })

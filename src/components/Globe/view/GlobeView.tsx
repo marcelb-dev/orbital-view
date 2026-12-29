@@ -329,6 +329,8 @@ export function GlobeView({
           onToggleLock={model.toggleLock}
           onRecenter={model.recenterOnIss}
           onReload={reloadPage}
+          hintAttention={hint.attention}
+          onShowHint={hint.reopenCard}
         />
         <GithubLink />
         <ControlsHintView hint={hint} />

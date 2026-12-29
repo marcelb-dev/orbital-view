@@ -61,6 +61,8 @@ describe('GlobeView', () => {
       true,
     )
     expect(screen.getByRole('button', { name: 'Globe controls' })).toBeTruthy()
+    expect(document.querySelectorAll('.globe__help-toggle')).toHaveLength(1)
+    expect(document.querySelectorAll('.controls-hint__info')).toHaveLength(0)
     expect(
       screen.getByRole('switch', { name: 'Show past orbits and the upcoming path' }),
     ).toHaveProperty('disabled', true)
