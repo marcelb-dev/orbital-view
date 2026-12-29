@@ -1,5 +1,5 @@
 export const CONTROLS_HINT_SEEN_KEY = 'orbital-view:controls-hint-seen'
-export const CONTROLS_HINT_AUTO_HIDE_MS = 6000
+export const CONTROLS_HINT_AUTO_HIDE_MS = 10000
 export const CONTROLS_HINT_PULSE_MS = 1800
 export const CONTROLS_HINT_HIGHLIGHT_MS = 700
 

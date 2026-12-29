@@ -110,7 +110,11 @@ describe('ControlsHintView', () => {
     const { unmount } = render(<Harness />)
 
     act(() => {
-      vi.advanceTimersByTime(6000)
+      vi.advanceTimersByTime(9999)
+    })
+    expect(screen.getByRole('dialog', { name: 'How to move the globe' })).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(1)
     })
     expect(screen.queryByRole('dialog', { name: 'How to move the globe' })).toBeNull()
     unmount()
