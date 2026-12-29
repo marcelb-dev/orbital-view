@@ -1,20 +1,27 @@
 /** @vitest-environment jsdom */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { issIdentity } from '../../Objects/Iss/index.ts'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { IssGpData } from '../../../services/celestrak.ts'
 import type { IssGpMeta } from '../../../services/issGpMeta.ts'
+import { ISS_GP_REFRESH_INTERVAL_MS } from '../../../services/issGpRefresh.ts'
 import { MissionView } from './MissionView.tsx'
-import { useMissionViewModel } from '../viewmodel/missionViewModel.ts'
+import { useMissionViewModel, type RefreshIssGpCatalog } from '../viewmodel/missionViewModel.ts'
 
 vi.mock('../../Globe/index.ts', () => ({
-  GlobeView: ({ gp, catalog }: { gp: IssGpData | null; catalog?: ReactNode }) => (
-    <section aria-label="Live ISS">
-      {gp ? 'Live globe' : 'Waiting for the element set.'}
-      {catalog}
-    </section>
-  ),
+  GlobeView: ({ gp, catalog }: { gp: IssGpData | null; catalog?: ReactNode }) => {
+    const [locked, setLocked] = useState(false)
+    return (
+      <section aria-label="Live ISS" data-epoch={gp?.epoch ?? ''}>
+        {gp ? 'Live globe' : 'Waiting for the element set.'}
+        <button type="button" onClick={() => setLocked(true)}>
+          {locked ? 'Following ISS' : 'Lock on ISS'}
+        </button>
+        {catalog}
+      </section>
+    )
+  },
 }))
 
 const iss: IssGpData = {
@@ -35,18 +42,23 @@ const iss: IssGpData = {
   meanMotionDdot: 0,
 }
 
+const skipRefresh: RefreshIssGpCatalog = async () => null
+
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
 })
 
 function Shell({
   loadGp,
   loadMeta = async () => null,
+  refreshCatalog = skipRefresh,
 }: {
   loadGp: () => Promise<IssGpData>
   loadMeta?: () => Promise<IssGpMeta | null>
+  refreshCatalog?: RefreshIssGpCatalog
 }) {
-  const mission = useMissionViewModel(loadGp, loadMeta)
+  const mission = useMissionViewModel(loadGp, loadMeta, refreshCatalog)
   return <MissionView mission={mission} />
 }
 
@@ -178,5 +190,58 @@ describe('MissionView', () => {
     expect(screen.getByText(/^Last refresh: .+ ago$/)).toBeTruthy()
     expect(screen.getByText(/^CelesTrak data: .+ old$/)).toBeTruthy()
     expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
+  })
+
+  it('swaps in newer catalog data without closing the popover or resetting globe controls', async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-22T12:00:00Z'))
+    const agingIss = {
+      ...iss,
+      epoch: '2026-12-21T06:00:00.000Z',
+    }
+    const freshIss = {
+      ...iss,
+      epoch: '2026-12-22T10:00:00.000Z',
+    }
+    const refreshCatalog = vi.fn<RefreshIssGpCatalog>(async () => ({
+      gp: freshIss,
+      meta: { syncedAt: '2026-12-22T11:50:00Z' },
+    }))
+
+    render(
+      <Shell
+        loadGp={async () => agingIss}
+        loadMeta={async () => ({ syncedAt: '2026-12-21T08:00:00Z' })}
+        refreshCatalog={refreshCatalog}
+      />,
+    )
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Aging')
+
+    fireEvent.click(screen.getByRole('button', { name: /Catalog sync/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lock on ISS' }))
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).getAttribute('aria-expanded')).toBe(
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Following ISS' })).toBeTruthy()
+    expect(screen.getByText('Last refresh: 1.2d ago')).toBeTruthy()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ISS_GP_REFRESH_INTERVAL_MS)
+    })
+
+    expect(refreshCatalog).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Live ISS').getAttribute('data-epoch')).toBe(freshIss.epoch)
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).getAttribute('aria-expanded')).toBe(
+      'true',
+    )
+    expect(screen.getByRole('heading', { name: 'Catalog sync' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Following ISS' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Catalog sync/ }).textContent).toContain('Current')
+    expect(screen.getByText('Last refresh: 20m ago')).toBeTruthy()
+    expect(screen.getByText('CelesTrak data: 2.2h old')).toBeTruthy()
   })
 })

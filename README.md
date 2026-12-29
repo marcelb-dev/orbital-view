@@ -13,7 +13,7 @@ The client is React and TypeScript. It loads the ISS general-perturbations (GP) 
 ## Highlights
 
 - **GP CSV orbit propagation.** The app parses the ISS CelesTrak GP CSV, builds a satellite.js `SatRec` with `json2satrec`, and samples SGP4 latitude, longitude, altitude, and speed once a second.
-- **Separate data pipeline, bundled fallback.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) refreshes the CelesTrak GP CSV every 6 hours. If that feed fails, times out, or is invalid, the app uses the snapshot in `public/data`. Catalog sync shows a Current / Aging / Stale badge from the element-set `EPOCH`.
+- **Separate data pipeline, bundled fallback.** [orbital-view-data](https://github.com/marcelb-dev/orbital-view-data) refreshes the CelesTrak GP CSV every 6 hours. If that feed fails, times out, or is invalid, the app uses the snapshot in `public/data`. Catalog sync shows a Current / Aging / Stale badge from the element-set `EPOCH`. An open tab checks for newer published data every 10 minutes and updates in place.
 - **Trackball controls and tests.** A drag spins the globe freely, desktop roll uses right-drag or Shift-drag, a two-finger twist rolls the camera, and Vitest covers orbit math, catalog loading, status bar freshness, and globe controls.
 
 ## CelesTrak
@@ -30,6 +30,8 @@ The browser does not call CelesTrak. It first loads the live feed published by [
 - `https://marcelb-dev.github.io/orbital-view-data/iss-gp-meta.json`
 
 That repository runs the automated six-hour CelesTrak pipeline, validates each download, and republishes GitHub Pages when the ISS element set changes. If the remote feed request fails, times out, or returns invalid GP data, the app falls back to the bundled snapshot in `public/data/iss-gp.csv` and `public/data/iss-gp-meta.json`. Refresh metadata always comes from the same source as the CSV that actually loaded.
+
+While the tab is visible, the app checks the published metadata every 10 minutes and pauses that check while the tab is hidden. When newer data is published, it loads the CSV and swaps the element set in place, so an open tab does not need a manual reload. Camera, zoom, selection, toggles, and an open catalog popover stay as they are. A failed background check keeps the current data and tries again on the next interval.
 
 GP CSV is the current element format: one row of mean elements plus the drag term `BSTAR`, in place of the legacy two-line element set. Six hours is enough for a low-Earth orbit and avoids a CelesTrak request on every page view.
 
