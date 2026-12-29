@@ -17,6 +17,7 @@ import {
   setTrajectoryArrowOpacity,
   updateTrajectoryArrow,
 } from '../../Objects/Iss/view/trajectoryArrowMesh.ts'
+import { ControlsHintView, useControlsHintViewModel } from '../../ControlsHint/index.ts'
 import { GithubLink } from '../../Hud/index.ts'
 import { OrbitTrailView, useOrbitTrailViewModel } from '../../OrbitTrail/index.ts'
 import { bindGlobeTrackball, isGlobeCamera, measureCameraRoll } from '../model/cameraRoll.ts'
@@ -193,6 +194,7 @@ export function GlobeView({
   reloadPage?: () => void
 }) {
   const trail = useOrbitTrailViewModel()
+  const hint = useControlsHintViewModel()
   const model = useGlobeViewModel(gp, trail.active, trail.pastOrbits, trail.futureOrbits)
   const {
     position,
@@ -308,10 +310,16 @@ export function GlobeView({
               arrowRef,
               aimed,
               onUnavailable,
-              onPointerDown: model.onPointerDown,
+              onPointerDown: (event) => {
+                hint.onGlobeInteract()
+                model.onPointerDown(event)
+              },
               onPointerMove: model.onPointerMove,
               onPointerEnd: model.onPointerEnd,
-              onWheel: model.onWheel,
+              onWheel: () => {
+                hint.onGlobeInteract()
+                model.onWheel()
+              },
             }}
           />
         )}
@@ -323,6 +331,7 @@ export function GlobeView({
           onReload={reloadPage}
         />
         <GithubLink />
+        <ControlsHintView hint={hint} />
         <div className="globe__hud">
           <p className="globe__readout">
             {position ? (
