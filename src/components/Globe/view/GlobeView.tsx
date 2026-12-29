@@ -23,7 +23,11 @@ import { bindGlobeTrackball, isGlobeCamera, measureCameraRoll } from '../model/c
 import { EARTH_RADIUS_KM, formatIssSpeed, type GlobePath } from '../model/globeModel.ts'
 import { useGlobeViewModel, type GlobeViewModel } from '../viewmodel/globeViewModel.ts'
 import { GlobeControls } from './GlobeControls.tsx'
+import { applyGlobeSunLighting } from './globeSunLighting.ts'
 import './GlobeView.css'
+
+const DAY_TEXTURE_URL = `${import.meta.env.BASE_URL}textures/earth-blue-marble.jpg`
+const NIGHT_TEXTURE_URL = `${import.meta.env.BASE_URL}textures/earth-night.jpg`
 
 const ISS_LABEL_REVEAL_MS = [400, 900, 1400]
 let issLabelRevealArmed = false
@@ -64,7 +68,7 @@ function revealIssHtmlLabel(
 function mountGlobe(host: HTMLDivElement): GlobeInstance {
   const globe = new Globe(host)
     .backgroundColor('#060a10')
-    .globeImageUrl(`${import.meta.env.BASE_URL}textures/earth-blue-marble.jpg`)
+    .globeImageUrl(DAY_TEXTURE_URL)
     .atmosphereColor('#8fd0c6')
     .atmosphereAltitude(0.2)
   applyIssLook(globe)
@@ -136,6 +140,10 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
     }
     globeRef.current = globe
     const unbindRoll = bindGlobeTrackball(globe)
+    const stopSunLighting = applyGlobeSunLighting(globe, {
+      day: DAY_TEXTURE_URL,
+      night: NIGHT_TEXTURE_URL,
+    })
     const arrow = createTrajectoryArrow()
     globe.scene().add(arrow)
     arrowRef.current = arrow
@@ -149,6 +157,7 @@ function GlobeStage({ model }: { model: GlobeStageModel }) {
     return () => {
       observer.disconnect()
       unbindRoll()
+      stopSunLighting()
       globe.scene().remove(arrow)
       disposeTrajectoryArrow(arrow)
       arrowRef.current = null

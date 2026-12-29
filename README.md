@@ -47,7 +47,7 @@ The Orbit trail switch starts off and keeps that single ring. Turning it on repl
 
 ## Globe
 
-`src/components/Globe/view/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The camera opens on the station. Drag and zoom stay with the user after that. A drag spins the globe freely around the screen axes, including over the poles, and a right-drag, Shift-drag, or two-finger twist rolls the view. Recenter and Lock on ISS ease the camera back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. The info button lists these controls. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
+`src/components/Globe/view/` mounts `globe.gl` in a WebGL canvas that fills the viewport: Blue Marble imagery, a cyan atmosphere, the live ISS marker, and the orbital path. The globe is lit from the Sun’s real position for the current UTC time, with a soft day/night terminator and city lights on the night side. The camera opens on the station. Drag and zoom stay with the user after that. A drag spins the globe freely around the screen axes, including over the poles, and a right-drag, Shift-drag, or two-finger twist rolls the view. Recenter and Lock on ISS ease the camera back to north-up. A lock-on toggle follows the station, keeps the current zoom, and returns after a drag. Recenter flies the camera back to the live station at the default zoom. The info button lists these controls. On phones, Refresh reloads the page because a downward swipe rotates the globe instead of pulling to refresh. If WebGL cannot start, the page shows a fallback notice and keeps live telemetry visible.
 
 ## Commands
 
@@ -65,7 +65,7 @@ The Orbit trail switch starts off and keeps that single ring. Turning it on repl
 
 ## Credits
 
-3D ISS model attribution is in [`public/models/ATTRIBUTION.md`](public/models/ATTRIBUTION.md). Orbital elements come from [CelesTrak](https://celestrak.org/). Earth imagery is NASA Blue Marble.
+3D ISS model attribution is in [`public/models/ATTRIBUTION.md`](public/models/ATTRIBUTION.md). Earth texture attribution is in [`public/textures/ATTRIBUTION.md`](public/textures/ATTRIBUTION.md). Orbital elements come from [CelesTrak](https://celestrak.org/). Day imagery is NASA Blue Marble. Night imagery is NASA Black Marble / Earth at Night.
 
 ## License
 

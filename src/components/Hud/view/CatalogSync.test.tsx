@@ -35,6 +35,7 @@ describe('CatalogSync', () => {
     expect(screen.queryByText('Last refresh: 1.3h ago')).toBeNull()
     expect(screen.queryByText('CelesTrak data: 10.9h old')).toBeNull()
     expect(screen.queryByText(accuracyNote)).toBeNull()
+    expect(screen.queryByText('Lighting shows real day and night for the current time.')).toBeNull()
   })
 
   it('expands on click, then closes on a second click and on Escape', () => {
@@ -48,6 +49,7 @@ describe('CatalogSync', () => {
     expect(screen.getByText('CelesTrak data: 10.9h old')).toBeTruthy()
     expect(screen.getByText('ISS orbit: ~93 min (~15.5/day)')).toBeTruthy()
     expect(screen.getByText(accuracyNote)).toBeTruthy()
+    expect(screen.getByText('Lighting shows real day and night for the current time.')).toBeTruthy()
     expect(screen.getAllByText('Current').length).toBeGreaterThan(0)
     expect(screen.queryByText('Valid')).toBeNull()
     expect(screen.queryByText('Fresh')).toBeNull()

@@ -75,6 +75,7 @@ export function CatalogSync({ catalog }: { catalog: CatalogSyncView }) {
               {catalog.kind === 'error' ? catalog.message : 'Loading elements.'}
             </p>
           )}
+          <p className="sync__note">Lighting shows real day and night for the current time.</p>
         </section>
       ) : null}
     </div>
